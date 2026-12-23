@@ -1,0 +1,317 @@
+{
+ "_source": "Derived from twiggy_genie_v1 dishes.json: every dish with the same base name shares one allergen set, veg_type and jain_friendly value. Used as a fail-closed cross-check at read/write time.",
+ "dishes": {
+  "Aloo Paratha": {
+   "allergens": [
+    "dairy",
+    "gluten"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Bhel Puri": {
+   "allergens": [
+    "peanut"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Butter Chicken": {
+   "allergens": [
+    "dairy"
+   ],
+   "veg_type": "nonveg",
+   "jain_friendly": false
+  },
+  "Chettinad Chicken": {
+   "allergens": [],
+   "veg_type": "nonveg",
+   "jain_friendly": false
+  },
+  "Chicken Kathi Roll": {
+   "allergens": [
+    "egg",
+    "gluten"
+   ],
+   "veg_type": "nonveg",
+   "jain_friendly": false
+  },
+  "Chilli Paneer": {
+   "allergens": [
+    "dairy",
+    "soy"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Chocolate Brownie": {
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ],
+   "veg_type": "egg",
+   "jain_friendly": false
+  },
+  "Chole Bhature": {
+   "allergens": [
+    "gluten"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Crab Masala": {
+   "allergens": [
+    "shellfish"
+   ],
+   "veg_type": "nonveg",
+   "jain_friendly": false
+  },
+  "Dabeli": {
+   "allergens": [
+    "gluten",
+    "peanut"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Dal Makhani": {
+   "allergens": [
+    "dairy"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Egg Biryani": {
+   "allergens": [
+    "egg"
+   ],
+   "veg_type": "egg",
+   "jain_friendly": false
+  },
+  "Egg Fried Rice": {
+   "allergens": [
+    "egg",
+    "soy"
+   ],
+   "veg_type": "egg",
+   "jain_friendly": false
+  },
+  "Fish Fry": {
+   "allergens": [],
+   "veg_type": "nonveg",
+   "jain_friendly": false
+  },
+  "Fruit Custard": {
+   "allergens": [
+    "dairy"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": true
+  },
+  "Grilled Chicken Bowl": {
+   "allergens": [],
+   "veg_type": "nonveg",
+   "jain_friendly": false
+  },
+  "Gulab Jamun": {
+   "allergens": [
+    "dairy",
+    "gluten"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Hyderabadi Chicken Biryani": {
+   "allergens": [],
+   "veg_type": "nonveg",
+   "jain_friendly": false
+  },
+  "Idli Sambar": {
+   "allergens": [],
+   "veg_type": "veg",
+   "jain_friendly": true
+  },
+  "Jeera Rice": {
+   "allergens": [],
+   "veg_type": "veg",
+   "jain_friendly": true
+  },
+  "Kadai Paneer": {
+   "allergens": [
+    "dairy"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Kung Pao Chicken": {
+   "allergens": [
+    "peanut",
+    "soy"
+   ],
+   "veg_type": "nonveg",
+   "jain_friendly": false
+  },
+  "Lemon Rice": {
+   "allergens": [
+    "peanut"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": true
+  },
+  "Masala Dosa": {
+   "allergens": [],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Medu Vada": {
+   "allergens": [],
+   "veg_type": "veg",
+   "jain_friendly": true
+  },
+  "Millet Khichdi": {
+   "allergens": [],
+   "veg_type": "veg",
+   "jain_friendly": true
+  },
+  "Mutton Biryani": {
+   "allergens": [],
+   "veg_type": "nonveg",
+   "jain_friendly": false
+  },
+  "Mysore Masala Dosa": {
+   "allergens": [],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Paneer Biryani": {
+   "allergens": [
+    "dairy",
+    "tree_nut"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Paneer Butter Masala": {
+   "allergens": [
+    "dairy"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": true
+  },
+  "Paneer Tikka Salad": {
+   "allergens": [
+    "dairy"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Pani Puri": {
+   "allergens": [
+    "gluten"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Pav Bhaji": {
+   "allergens": [
+    "dairy",
+    "gluten"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Peanut Chikki": {
+   "allergens": [
+    "peanut"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": true
+  },
+  "Prawn Curry": {
+   "allergens": [
+    "shellfish"
+   ],
+   "veg_type": "nonveg",
+   "jain_friendly": false
+  },
+  "Quinoa Salad": {
+   "allergens": [
+    "tree_nut"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": true
+  },
+  "Rasmalai": {
+   "allergens": [
+    "dairy",
+    "tree_nut"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": true
+  },
+  "Rava Upma": {
+   "allergens": [
+    "gluten",
+    "tree_nut"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": true
+  },
+  "Rogan Josh": {
+   "allergens": [],
+   "veg_type": "nonveg",
+   "jain_friendly": false
+  },
+  "Schezwan Fried Rice": {
+   "allergens": [
+    "soy"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Sprouts Chaat": {
+   "allergens": [],
+   "veg_type": "veg",
+   "jain_friendly": true
+  },
+  "Vada Pav": {
+   "allergens": [
+    "gluten",
+    "peanut"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Veg Dum Biryani": {
+   "allergens": [
+    "tree_nut"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Veg Hakka Noodles": {
+   "allergens": [
+    "gluten",
+    "soy"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Veg Manchurian": {
+   "allergens": [
+    "gluten",
+    "soy"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  },
+  "Veg Thali": {
+   "allergens": [
+    "dairy"
+   ],
+   "veg_type": "veg",
+   "jain_friendly": false
+  }
+ }
+}
