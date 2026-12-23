@@ -1,0 +1,9 @@
+{
+  "_comment": "USD per 1M tokens, list prices from https://groq.com/pricing (checked Dec 2026). Used only for the eval cost estimate; update if Groq changes prices or you use a different model.",
+  "openai/gpt-oss-120b": { "input": 0.15, "output": 0.60 },
+  "openai/gpt-oss-20b": { "input": 0.075, "output": 0.30 },
+  "qwen/qwen3.8-27b": { "input": 0.29, "output": 0.59 },
+  "llama-3.3-70b-versatile": { "input": 0.59, "output": 0.79 },
+  "llama-3.1-8b-instant": { "input": 0.05, "output": 0.08 },
+  "default": { "input": 0.15, "output": 0.60 }
+}

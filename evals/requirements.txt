@@ -1,0 +1,3 @@
+# Eval harness dependencies (also installed in backend/.venv via backend/requirements-dev.txt)
+httpx>=0.27
+mcp>=1.30,<2

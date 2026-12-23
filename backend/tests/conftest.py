@@ -2,7 +2,8 @@
 
 Tests run against a real Postgres database (`twiggy_test`, created on demand from TEST_DATABASE_URL).
 Nothing about the app is mocked: the MCP tests speak JSON-RPC over the same /mcp HTTP endpoint the
-hidden tests use, and the live matrix (test_live_matrix.py) drives a deployed URL with the official MCP client.
+hidden tests use. The black-box live matrix lives separately in ../live_tests/test_live_matrix.py and
+needs no local database (only TWIGGY_LIVE_URL).
 """
 from __future__ import annotations
 

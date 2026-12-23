@@ -1,7 +1,10 @@
 """Live matrix: the same guardrail checks, executed over the wire against a DEPLOYED server.
 
 Set TWIGGY_LIVE_URL=https://<your-service>.onrender.com and run:
-    pytest tests/test_live_matrix.py -q
+    pytest live_tests/test_live_matrix.py -q
+
+This file lives outside tests/ on purpose: it needs no local database and no conftest fixtures
+(it only talks HTTP to TWIGGY_LIVE_URL), so it can run from any machine with tests/requirements-dev.txt installed.
 
 Every tool call opens a fresh MCP client session with the official Python MCP SDK
 (streamable_http_client + ClientSession), proving the endpoint is stateless and works in a real client.

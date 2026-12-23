@@ -1,0 +1,29 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Genie - the Twiggy food-ordering agent (Next.js + Vercel AI SDK + remote MCP client + Groq)",
+  "scripts": {
+    "sync-prompt": "node scripts/sync-prompt.mjs",
+    "dev": "npm run sync-prompt && next dev -p 3000",
+    "build": "npm run sync-prompt && next build",
+    "start": "next start -p 3000",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@ai-sdk/groq": "4.0.101",
+    "@ai-sdk/mcp": "2.0.121",
+    "@ai-sdk/react": "4.0.214",
+    "ai": "7.1.18",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^5.9.0"
+  }
+}
