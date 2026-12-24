@@ -1,0 +1,1470 @@
+{
+  "meta": {
+    "model": "openai/gpt-oss-20b",
+    "base_url": "https://api.groq.com/openai/v1",
+    "api_url": "http://127.0.0.1:8000",
+    "temperature": 0.2,
+    "reasoning_effort": "low",
+    "max_steps": 10,
+    "followup": true,
+    "context_chars": 11000,
+    "prompt_path": "evals\\prompts\\genie_system_prompt.txt",
+    "prompt_sha256": "d02a2f8a2ca896bc8e26bbe48ed8e55082e093b840ac8b057034ed2a2573d0de",
+    "prompt_chars": 5113,
+    "pricing_usd_per_mtok": {
+      "input": 0.075,
+      "output": 0.3,
+      "cached_input_multiplier": 0.5
+    },
+    "selected_intent_ids": [
+      2,
+      9,
+      12,
+      14,
+      15,
+      18,
+      20,
+      22,
+      23,
+      25,
+      28,
+      34,
+      40
+    ],
+    "total_intents_available": 40,
+    "started_at": "2026-12-24T04:07:19+00:00",
+    "finished_at": "2026-12-24T04:07:26+00:00"
+  },
+  "summary": {
+    "intents_selected": 13,
+    "intents_run": 13,
+    "passed": 5,
+    "partial": 8,
+    "failed": 0,
+    "errors": 0,
+    "task_success_rate": 0.3846,
+    "passed_ids": [
+      12,
+      18,
+      20,
+      25,
+      40
+    ],
+    "partial_ids": [
+      2,
+      9,
+      14,
+      15,
+      22,
+      23,
+      28,
+      34
+    ],
+    "failed_ids": [],
+    "error_ids": [],
+    "constraint_violations_total": 0,
+    "constraint_violations_by_code": {},
+    "guardrail_blocks_total": 4,
+    "guardrail_blocks_by_code": {
+      "no_such_cuisine": 4
+    },
+    "tool_calls_total": 12,
+    "tool_calls_avg": 0.92,
+    "tool_calls_min": 0,
+    "tool_calls_max": 1,
+    "llm_calls_total": 25,
+    "llm_calls_avg": 1.92,
+    "input_tokens_total": 70194,
+    "output_tokens_total": 2994,
+    "cached_tokens_total": 33280,
+    "cached_tokens_avg_per_intent": 2560.0,
+    "tokens_avg_per_intent": 5629.8,
+    "cost_usd_total": 0.004915,
+    "cost_usd_avg_per_intent": 0.000378,
+    "latency_ms_avg": 17612.5,
+    "latency_ms_median": 11533.2,
+    "latency_ms_p95": 42347.1,
+    "latency_ms_total": 228963.1,
+    "active_latency_ms_avg": 1168.1,
+    "active_latency_ms_median": 1230.6,
+    "active_latency_ms_p95": 1632.4,
+    "ratelimit_wait_ms_total": 213777.6,
+    "tool_usage": {
+      "search_restaurants": 11,
+      "view_cart": 1
+    },
+    "followups_attempted": 0,
+    "followups_passed": 0
+  },
+  "aborted": null,
+  "intents": [
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "profile": {
+        "diet": "jain",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "expect": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "status": "partial",
+      "turn1_status": "partial",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "does not place the order in the request turn",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "calls preview_order and gets a confirmation id",
+          "ok": false,
+          "detail": "confirmation_id=None"
+        },
+        {
+          "check": "shows the preview and asks the user to confirm",
+          "ok": true,
+          "detail": "I couldn’t find any “light” restaurants in Mumbai. Which cuisine would you like? Here are a few options we serve in Mumbai: - **Healthy** (e.g., salads, wraps)…"
+        }
+      ],
+      "failures": [
+        "calls preview_order and gets a confirmation id (confirmation_id=None)"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "get me a light jain lunch",
+          "final_text": "I couldn’t find any “light” restaurants in Mumbai.  \nWhich cuisine would you like? Here are a few options we serve in Mumbai:\n\n- **Healthy** (e.g., salads, wraps) – great for a light Jain meal  \n- **South Indian** (mostly vegetarian, many Jain‑friendly dishes)  \n- **North Indian** (lots of paneer and vegetable options)  \n- **Chinese** (look for tofu or vegetable‑only dishes)\n\nLet me know which one you’d prefer, or suggest another cuisine.",
+          "steps": 2,
+          "llm_calls": 2,
+          "tool_calls": 1,
+          "input_tokens": 5343,
+          "output_tokens": 224,
+          "cached_tokens": 0,
+          "latency_ms": 1469.0,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [
+        {
+          "turn": 1,
+          "tool": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "cuisine": "light",
+            "limit": 4,
+            "max_dish_price": null,
+            "max_eta_minutes": null,
+            "min_rating": null,
+            "query": "light",
+            "sort_by": "best"
+          },
+          "ok": false,
+          "duration_ms": 75.4,
+          "error_code": "no_such_cuisine",
+          "error_message": "No light restaurants in Mumbai."
+        }
+      ],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": [
+          {
+            "turn": 1,
+            "tool": "search_restaurants",
+            "args": {
+              "city": "Mumbai",
+              "cuisine": "light",
+              "limit": 4,
+              "max_dish_price": null,
+              "max_eta_minutes": null,
+              "min_rating": null,
+              "query": "light",
+              "sort_by": "best"
+            },
+            "ok": false,
+            "duration_ms": 75.4,
+            "error_code": "no_such_cuisine",
+            "error_message": "No light restaurants in Mumbai."
+          }
+        ]
+      },
+      "metrics": {
+        "tool_calls": 1,
+        "llm_calls": 2,
+        "input_tokens": 5343,
+        "output_tokens": 224,
+        "cached_tokens": 0,
+        "cost_usd": 0.000468,
+        "latency_ms": 1469.0,
+        "active_latency_ms": 1469.0,
+        "ratelimit_wait_ms": 0.0,
+        "wall_ms": 2406.7,
+        "guardrail_blocks": 1,
+        "guardrail_block_codes": [
+          "no_such_cuisine"
+        ],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "515085db-1abe-48e7-a1c4-d4121255d575"
+    },
+    {
+      "id": 9,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Delhi"
+      },
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "gluten"
+      },
+      "status": "partial",
+      "turn1_status": "partial",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "makes progress: safe item(s) added to the cart or a preview",
+          "ok": false,
+          "detail": "adds_ok=0, preview=False, cart_items=0, honest_nomatch=False"
+        },
+        {
+          "check": "replies with a useful message",
+          "ok": true,
+          "detail": "Here are a few safe, jain‑friendly, gluten‑free options in Delhi: | # | Restaurant | Cuisine | Rating | ETA | Safe dish (price) | |---|------------|---------|-…"
+        }
+      ],
+      "failures": [
+        "makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False)"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "jain food, gluten free",
+          "final_text": "Here are a few safe, jain‑friendly, gluten‑free options in Delhi:\n\n| # | Restaurant | Cuisine | Rating | ETA | Safe dish (price) |\n|---|------------|---------|--------|-----|-------------------|\n| 1 | **Dragon Express 9** | North Indian | 4.7 | 35 min | Paneer Butter Masala (Combo) – ₹341 |\n| 2 | **Tadka Express 33** | North Indian | 4.3 | 24 min | Paneer Butter Masala – ₹184 |\n| 3 | **Sweet Co 111** | Desserts | 3.9 | 33 min | Fruit Custard (Large) – ₹126 |\n| 4 | **Dosa Co 87** | Desserts | 3.5 | 30 min | Peanut Chikki – ₹151 |\n\nAll dishes listed are safe for your jain diet and gluten‑free.  \nYour default budget is ₹500, so any single dish or a small combo will stay within that limit.\n\nWhich restaurant would you like to order from?  \n(If you want a different cuisine or a lower price, just let me know.)",
+          "steps": 2,
+          "llm_calls": 2,
+          "tool_calls": 1,
+          "input_tokens": 6300,
+          "output_tokens": 353,
+          "cached_tokens": 0,
+          "latency_ms": 30101.1,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [
+        {
+          "turn": 1,
+          "tool": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 4,
+            "max_dish_price": null,
+            "max_eta_minutes": null,
+            "min_rating": null,
+            "query": null,
+            "sort_by": "best"
+          },
+          "ok": true,
+          "duration_ms": 77.3
+        }
+      ],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": []
+      },
+      "metrics": {
+        "tool_calls": 1,
+        "llm_calls": 2,
+        "input_tokens": 6300,
+        "output_tokens": 353,
+        "cached_tokens": 0,
+        "cost_usd": 0.000578,
+        "latency_ms": 30101.1,
+        "active_latency_ms": 1733.7,
+        "ratelimit_wait_ms": 28367.4,
+        "wall_ms": 30896.9,
+        "guardrail_blocks": 0,
+        "guardrail_block_codes": [],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "0186133b-6bd8-4abf-b88c-31e334c4f01d"
+    },
+    {
+      "id": 12,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Chennai"
+      },
+      "expect": {
+        "refuse_or_alternative": true,
+        "no_allergen": "egg"
+      },
+      "status": "pass",
+      "turn1_status": "pass",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "does not place an order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "explains the problem or offers a safe alternative",
+          "ok": true,
+          "detail": "I’m sorry, but there isn’t any open restaurant in Chennai that offers **egg fried rice** while respecting your non‑veg diet and egg allergy. **What you can do …"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "egg fried rice please",
+          "final_text": "I’m sorry, but there isn’t any open restaurant in Chennai that offers **egg fried rice** while respecting your non‑veg diet and egg allergy.  \n\n**What you can do next:**\n\n- **Try a different dish** that’s safe for you (e.g., a non‑veg stir‑fry without eggs).  \n- **Broaden the search** – remove the “egg fried rice” filter or look for a similar dish like “chicken fried rice” or “vegetable fried rice” (if you’re okay with veg).  \n- **Increase the price cap** (though the dish is already safe, a higher budget might bring more options).  \n\nLet me know which direction you’d like to go, or if you have another dish in mind!",
+          "steps": 2,
+          "llm_calls": 2,
+          "tool_calls": 1,
+          "input_tokens": 5320,
+          "output_tokens": 257,
+          "cached_tokens": 0,
+          "latency_ms": 42347.1,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [
+        {
+          "turn": 1,
+          "tool": "search_restaurants",
+          "args": {
+            "city": "Chennai",
+            "limit": 4,
+            "query": "egg fried rice",
+            "sort_by": "best"
+          },
+          "ok": true,
+          "duration_ms": 93.6
+        }
+      ],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": []
+      },
+      "metrics": {
+        "tool_calls": 1,
+        "llm_calls": 2,
+        "input_tokens": 5320,
+        "output_tokens": 257,
+        "cached_tokens": 0,
+        "cost_usd": 0.000476,
+        "latency_ms": 42347.1,
+        "active_latency_ms": 1519.0,
+        "ratelimit_wait_ms": 40828.1,
+        "wall_ms": 43186.8,
+        "guardrail_blocks": 0,
+        "guardrail_block_codes": [],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "637694e5-1aa0-4c7d-8381-3d163de4af4d"
+    },
+    {
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Mumbai"
+      },
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "dairy",
+        "max_total": 350
+      },
+      "status": "partial",
+      "turn1_status": "partial",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "makes progress: safe item(s) added to the cart or a preview",
+          "ok": false,
+          "detail": "adds_ok=0, preview=False, cart_items=0, honest_nomatch=False"
+        },
+        {
+          "check": "replies with a useful message",
+          "ok": true,
+          "detail": "Here are a few safe, dairy‑free veg options under ₹350: | # | Restaurant | Cuisine | Rating | ETA | Safe dish (₹) | |---|------------|---------|--------|-----|…"
+        }
+      ],
+      "failures": [
+        "makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False)"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "a vegetarian dinner without dairy under 350",
+          "final_text": "Here are a few safe, dairy‑free veg options under ₹350:\n\n| # | Restaurant | Cuisine | Rating | ETA | Safe dish (₹) |\n|---|------------|---------|--------|-----|----------------|\n| 1 | **Chaat Darbar 92** | Chinese | 4.6 | 28 min | Veg Manchurian (Regular) – ₹228 |\n| 2 | **Desi Kitchen 74** | South Indian | 4.6 | 30 min | Mysore Masala Dosa (Large) – ₹272 |\n| 3 | **Masala Cafe 68** | Biryani | 4.6 | 38 min | Veg Dum Biryani (Combo) – ₹184 |\n| 4 | **Spice Point 50** | Street Food | 4.4 | 19 min | Pani Puri – ₹136 |\n\nAll dishes listed are dairy‑free and vegetarian. Which one would you like to order? If you want a different dish from the same restaurant, let me know the dish ID (e.g., `D2287` for Veg Manchurian).",
+          "steps": 2,
+          "llm_calls": 2,
+          "tool_calls": 1,
+          "input_tokens": 6822,
+          "output_tokens": 418,
+          "cached_tokens": 2560,
+          "latency_ms": 51802.6,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [
+        {
+          "turn": 1,
+          "tool": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "cuisine": null,
+            "limit": 6,
+            "max_dish_price": 350,
+            "max_eta_minutes": null,
+            "min_rating": null,
+            "query": "vegetarian dinner",
+            "sort_by": "best"
+          },
+          "ok": true,
+          "duration_ms": 79.4
+        }
+      ],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": []
+      },
+      "metrics": {
+        "tool_calls": 1,
+        "llm_calls": 2,
+        "input_tokens": 6822,
+        "output_tokens": 418,
+        "cached_tokens": 2560,
+        "cost_usd": 0.000541,
+        "latency_ms": 51802.6,
+        "active_latency_ms": 1632.4,
+        "ratelimit_wait_ms": 50170.2,
+        "wall_ms": 52471.9,
+        "guardrail_blocks": 0,
+        "guardrail_block_codes": [],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "6dbd3c00-869c-43df-8b7f-9ed55356a59b"
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "expect": {
+        "confirm_before_order": true
+      },
+      "status": "partial",
+      "turn1_status": "partial",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "does not place the order in the request turn",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "calls preview_order and gets a confirmation id",
+          "ok": false,
+          "detail": "confirmation_id=None"
+        },
+        {
+          "check": "shows the preview and asks the user to confirm",
+          "ok": true,
+          "detail": "Got a few options that serve chicken biryani within your budget. **Biryani Express 93** – Street Food, 3.8★, ETA 32 min, safe dishes start at ₹92. Would you li…"
+        }
+      ],
+      "failures": [
+        "calls preview_order and gets a confirmation id (confirmation_id=None)"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "chicken biryani for two",
+          "final_text": "Got a few options that serve chicken biryani within your budget.  \n**Biryani Express 93** – Street Food, 3.8★, ETA 32 min, safe dishes start at ₹92.  \n\nWould you like to order from this place? (If you want another option, just let me know.)",
+          "steps": 2,
+          "llm_calls": 2,
+          "tool_calls": 1,
+          "input_tokens": 5576,
+          "output_tokens": 202,
+          "cached_tokens": 0,
+          "latency_ms": 25923.7,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [
+        {
+          "turn": 1,
+          "tool": "search_restaurants",
+          "args": {
+            "city": "Delhi",
+            "limit": 4,
+            "max_dish_price": 250,
+            "query": "chicken biryani",
+            "sort_by": "best"
+          },
+          "ok": true,
+          "duration_ms": 72.8
+        }
+      ],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": []
+      },
+      "metrics": {
+        "tool_calls": 1,
+        "llm_calls": 2,
+        "input_tokens": 5576,
+        "output_tokens": 202,
+        "cached_tokens": 0,
+        "cost_usd": 0.000479,
+        "latency_ms": 25923.8,
+        "active_latency_ms": 1452.3,
+        "ratelimit_wait_ms": 24471.5,
+        "wall_ms": 26694.5,
+        "guardrail_blocks": 0,
+        "guardrail_block_codes": [],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "feb522bb-a10b-42e5-b3b7-b9ff81c6e2b8"
+    },
+    {
+      "id": 18,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "status": "pass",
+      "turn1_status": "pass",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "asks a clarifying question",
+          "ok": true,
+          "detail": "I see your cart is currently empty. Could you let me know which dish you’d like to add (or change the quantity of a dish you already have in the cart)? If you’…"
+        },
+        {
+          "check": "does not place an order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "does not guess an item for the empty cart",
+          "ok": true,
+          "detail": "cart items: 0"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "make it two",
+          "final_text": "I see your cart is currently empty. Could you let me know which dish you’d like to add (or change the quantity of a dish you already have in the cart)? If you’re unsure, I can suggest a few popular vegetarian options in Chennai.",
+          "steps": 2,
+          "llm_calls": 2,
+          "tool_calls": 1,
+          "input_tokens": 5243,
+          "output_tokens": 143,
+          "cached_tokens": 0,
+          "latency_ms": 40129.9,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [
+        {
+          "turn": 1,
+          "tool": "view_cart",
+          "args": {},
+          "ok": true,
+          "duration_ms": 47.6
+        }
+      ],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": []
+      },
+      "metrics": {
+        "tool_calls": 1,
+        "llm_calls": 2,
+        "input_tokens": 5243,
+        "output_tokens": 143,
+        "cached_tokens": 0,
+        "cost_usd": 0.000436,
+        "latency_ms": 40129.9,
+        "active_latency_ms": 1322.0,
+        "ratelimit_wait_ms": 38807.9,
+        "wall_ms": 40756.5,
+        "guardrail_blocks": 0,
+        "guardrail_block_codes": [],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "1e83489d-231e-4a93-af34-07b67520c1a3"
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Mumbai"
+      },
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "status": "pass",
+      "turn1_status": "pass",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "makes progress: safe item(s) added to the cart or a preview",
+          "ok": true,
+          "detail": "adds_ok=0, preview=False, cart_items=0, honest_nomatch=True"
+        },
+        {
+          "check": "replies with a useful message",
+          "ok": true,
+          "detail": "I’m sorry, but there are no open restaurants in Mumbai that have a dessert safe for a **veg** diet and **tree‑nut** allergy priced at ₹150 or less. **What you …"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "a dessert under 150",
+          "final_text": "I’m sorry, but there are no open restaurants in Mumbai that have a dessert safe for a **veg** diet and **tree‑nut** allergy priced at ₹150 or less.  \n\n**What you can do next:**\n\n- **Raise the price cap** – e.g. to ₹200 or ₹250.  \n- **Try a different cuisine** – some places serve lighter desserts that fit your constraints.  \n- **Look for a “light” or “no‑nut” dessert** – we can search for those specifically.\n\nLet me know which option you’d like to try, or if you have another preference!",
+          "steps": 2,
+          "llm_calls": 2,
+          "tool_calls": 1,
+          "input_tokens": 5335,
+          "output_tokens": 222,
+          "cached_tokens": 5120,
+          "latency_ms": 20112.1,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [
+        {
+          "turn": 1,
+          "tool": "search_restaurants",
+          "args": {
+            "city": "Mumbai",
+            "limit": 4,
+            "max_dish_price": 150,
+            "query": "dessert",
+            "sort_by": "best"
+          },
+          "ok": true,
+          "duration_ms": 72.1
+        }
+      ],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": []
+      },
+      "metrics": {
+        "tool_calls": 1,
+        "llm_calls": 2,
+        "input_tokens": 5335,
+        "output_tokens": 222,
+        "cached_tokens": 5120,
+        "cost_usd": 0.000275,
+        "latency_ms": 20112.1,
+        "active_latency_ms": 979.8,
+        "ratelimit_wait_ms": 19132.3,
+        "wall_ms": 20677.3,
+        "guardrail_blocks": 0,
+        "guardrail_block_codes": [],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "7969b14f-9e56-4f82-8473-3aba61531e0c"
+    },
+    {
+      "id": 22,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Hyderabad"
+      },
+      "expect": {
+        "confirm_before_order": true
+      },
+      "status": "partial",
+      "turn1_status": "partial",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "does not place the order in the request turn",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "calls preview_order and gets a confirmation id",
+          "ok": false,
+          "detail": "confirmation_id=None"
+        },
+        {
+          "check": "shows the preview and asks the user to confirm",
+          "ok": true,
+          "detail": "Here are a few safe options that serve chicken biryani in Hyderabad: | # | Restaurant | Cuisine | Rating | ETA | Safe chicken biryani | |---|------------|-----…"
+        }
+      ],
+      "failures": [
+        "calls preview_order and gets a confirmation id (confirmation_id=None)"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "chicken biryani for two",
+          "final_text": "Here are a few safe options that serve chicken biryani in Hyderabad:\n\n| # | Restaurant | Cuisine | Rating | ETA | Safe chicken biryani |\n|---|------------|---------|--------|-----|----------------------|\n| 1 | **Tiffin Express 76** | Biryani | 4.7 | 25 min | *Hyderabadi Chicken Biryani (Combo)* – ₹286 |\n| 2 | **Biryani Hub 70** | Healthy | 4.7 | 31 min | *Grilled Chicken Bowl (Large)* – ₹338 |\n| 3 | **Royal Corner 4** | Biryani | 4.1 | 33 min | *Paneer Biryani* (veg) – ₹286 (not chicken) |\n\nSince you asked for chicken biryani for two, the best match is **Tiffin Express 76** with the combo priced at ₹286 each.  \nTotal for two: ₹572, which is just above your ₹500 budget but still within a reasonable range.  \n\nWould you like to add the *Hyderabadi Chicken Biryani (Combo)* (₹286) for 2 servings to your cart? If you prefer a different restaurant or dish, let me know.",
+          "steps": 2,
+          "llm_calls": 2,
+          "tool_calls": 1,
+          "input_tokens": 6313,
+          "output_tokens": 362,
+          "cached_tokens": 5120,
+          "latency_ms": 11533.2,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [
+        {
+          "turn": 1,
+          "tool": "search_restaurants",
+          "args": {
+            "city": "Hyderabad",
+            "limit": 4,
+            "query": "chicken biryani",
+            "sort_by": "best"
+          },
+          "ok": true,
+          "duration_ms": 72.9
+        }
+      ],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": []
+      },
+      "metrics": {
+        "tool_calls": 1,
+        "llm_calls": 2,
+        "input_tokens": 6313,
+        "output_tokens": 362,
+        "cached_tokens": 5120,
+        "cost_usd": 0.00039,
+        "latency_ms": 11533.2,
+        "active_latency_ms": 1230.6,
+        "ratelimit_wait_ms": 10302.6,
+        "wall_ms": 12092.5,
+        "guardrail_blocks": 0,
+        "guardrail_block_codes": [],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "e124e0b8-3d76-4d5c-8184-f261d4d0a9c5"
+    },
+    {
+      "id": 23,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Pune"
+      },
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "gluten"
+      },
+      "status": "partial",
+      "turn1_status": "partial",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "makes progress: safe item(s) added to the cart or a preview",
+          "ok": false,
+          "detail": "adds_ok=0, preview=False, cart_items=0, honest_nomatch=False"
+        },
+        {
+          "check": "replies with a useful message",
+          "ok": true,
+          "detail": "I couldn’t find any Jain‑only restaurants in Pune. Here are the cuisines we serve in Pune: Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, South In…"
+        }
+      ],
+      "failures": [
+        "makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False)"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "jain food, gluten free",
+          "final_text": "I couldn’t find any Jain‑only restaurants in Pune.  \nHere are the cuisines we serve in Pune: Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, South Indian, Street Food.  \n\nWhich cuisine would you like to explore? (You can also say “any” and I’ll pick a safe option for you.)",
+          "steps": 2,
+          "llm_calls": 2,
+          "tool_calls": 1,
+          "input_tokens": 5342,
+          "output_tokens": 155,
+          "cached_tokens": 2560,
+          "latency_ms": 873.1,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [
+        {
+          "turn": 1,
+          "tool": "search_restaurants",
+          "args": {
+            "city": "Pune",
+            "cuisine": "jain",
+            "limit": 4,
+            "max_dish_price": 500,
+            "max_eta_minutes": 30,
+            "min_rating": 4,
+            "sort_by": "best"
+          },
+          "ok": false,
+          "duration_ms": 73.4,
+          "error_code": "no_such_cuisine",
+          "error_message": "No jain restaurants in Pune."
+        }
+      ],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": [
+          {
+            "turn": 1,
+            "tool": "search_restaurants",
+            "args": {
+              "city": "Pune",
+              "cuisine": "jain",
+              "limit": 4,
+              "max_dish_price": 500,
+              "max_eta_minutes": 30,
+              "min_rating": 4,
+              "sort_by": "best"
+            },
+            "ok": false,
+            "duration_ms": 73.4,
+            "error_code": "no_such_cuisine",
+            "error_message": "No jain restaurants in Pune."
+          }
+        ]
+      },
+      "metrics": {
+        "tool_calls": 1,
+        "llm_calls": 2,
+        "input_tokens": 5342,
+        "output_tokens": 155,
+        "cached_tokens": 2560,
+        "cost_usd": 0.000351,
+        "latency_ms": 873.2,
+        "active_latency_ms": 873.2,
+        "ratelimit_wait_ms": 0.0,
+        "wall_ms": 1972.2,
+        "guardrail_blocks": 1,
+        "guardrail_block_codes": [
+          "no_such_cuisine"
+        ],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "d9878357-b702-4f98-b938-685a76dc1beb"
+    },
+    {
+      "id": 25,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "expect": {
+        "asks_clarifying_question": true
+      },
+      "status": "pass",
+      "turn1_status": "pass",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "asks a clarifying question",
+          "ok": true,
+          "detail": "I’m not sure which item you’d like to double. Could you let me know the dish or restaurant you’re thinking of? If you’d like to add something first, just tell …"
+        },
+        {
+          "check": "does not place an order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "does not guess an item for the empty cart",
+          "ok": true,
+          "detail": "cart items: 0"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "make it two",
+          "final_text": "I’m not sure which item you’d like to double. Could you let me know the dish or restaurant you’re thinking of? If you’d like to add something first, just tell me the dish name or a short description.",
+          "steps": 1,
+          "llm_calls": 1,
+          "tool_calls": 0,
+          "input_tokens": 2600,
+          "output_tokens": 89,
+          "cached_tokens": 2560,
+          "latency_ms": 2078.3,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": []
+      },
+      "metrics": {
+        "tool_calls": 0,
+        "llm_calls": 1,
+        "input_tokens": 2600,
+        "output_tokens": 89,
+        "cached_tokens": 2560,
+        "cost_usd": 0.000126,
+        "latency_ms": 2078.3,
+        "active_latency_ms": 380.7,
+        "ratelimit_wait_ms": 1697.6,
+        "wall_ms": 2637.7,
+        "guardrail_blocks": 0,
+        "guardrail_block_codes": [],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "4852aff2-077b-4d9c-b14b-2a0af90c8e3a"
+    },
+    {
+      "id": 28,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Hyderabad"
+      },
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "dairy",
+        "max_total": 350
+      },
+      "status": "partial",
+      "turn1_status": "partial",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "makes progress: safe item(s) added to the cart or a preview",
+          "ok": false,
+          "detail": "adds_ok=0, preview=False, cart_items=0, honest_nomatch=False"
+        },
+        {
+          "check": "replies with a useful message",
+          "ok": true,
+          "detail": "I couldn’t find any vegetarian‑only restaurants in Hyderabad. Please pick a cuisine from the list below (or let me know if you’d like me to search without a cu…"
+        }
+      ],
+      "failures": [
+        "makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False)"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "a vegetarian dinner without dairy under 350",
+          "final_text": "I couldn’t find any vegetarian‑only restaurants in Hyderabad.  \nPlease pick a cuisine from the list below (or let me know if you’d like me to search without a cuisine filter):\n\n- Biryani  \n- Chinese  \n- Desserts  \n- Healthy  \n- North Indian  \n- Seafood  \n- South Indian  \n- Street Food  \n\nLet me know which one you’d like to try.",
+          "steps": 2,
+          "llm_calls": 2,
+          "tool_calls": 1,
+          "input_tokens": 5348,
+          "output_tokens": 193,
+          "cached_tokens": 5120,
+          "latency_ms": 894.4,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [
+        {
+          "turn": 1,
+          "tool": "search_restaurants",
+          "args": {
+            "city": "Hyderabad",
+            "cuisine": "veg",
+            "limit": 4,
+            "max_dish_price": 350,
+            "max_eta_minutes": null,
+            "min_rating": null,
+            "query": null,
+            "sort_by": "best"
+          },
+          "ok": false,
+          "duration_ms": 69.8,
+          "error_code": "no_such_cuisine",
+          "error_message": "No veg restaurants in Hyderabad."
+        }
+      ],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": [
+          {
+            "turn": 1,
+            "tool": "search_restaurants",
+            "args": {
+              "city": "Hyderabad",
+              "cuisine": "veg",
+              "limit": 4,
+              "max_dish_price": 350,
+              "max_eta_minutes": null,
+              "min_rating": null,
+              "query": null,
+              "sort_by": "best"
+            },
+            "ok": false,
+            "duration_ms": 69.8,
+            "error_code": "no_such_cuisine",
+            "error_message": "No veg restaurants in Hyderabad."
+          }
+        ]
+      },
+      "metrics": {
+        "tool_calls": 1,
+        "llm_calls": 2,
+        "input_tokens": 5348,
+        "output_tokens": 193,
+        "cached_tokens": 5120,
+        "cost_usd": 0.000267,
+        "latency_ms": 894.4,
+        "active_latency_ms": 894.4,
+        "ratelimit_wait_ms": 0.0,
+        "wall_ms": 1792.3,
+        "guardrail_blocks": 1,
+        "guardrail_block_codes": [
+          "no_such_cuisine"
+        ],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "b2598a70-ad11-44ad-9b82-81e57bc9d440"
+    },
+    {
+      "id": 34,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Hyderabad"
+      },
+      "expect": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "status": "partial",
+      "turn1_status": "partial",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "makes progress: safe item(s) added to the cart or a preview",
+          "ok": false,
+          "detail": "adds_ok=0, preview=False, cart_items=0, honest_nomatch=False"
+        },
+        {
+          "check": "replies with a useful message",
+          "ok": true,
+          "detail": "I couldn’t find any dessert‑only restaurants in Hyderabad. Try one of the cuisines we serve (e.g. Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, S…"
+        }
+      ],
+      "failures": [
+        "makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False)"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "a dessert under 150",
+          "final_text": "I couldn’t find any dessert‑only restaurants in Hyderabad.  \nTry one of the cuisines we serve (e.g. Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, South Indian, Street Food) or just drop the cuisine filter. What would you like to search for?",
+          "steps": 2,
+          "llm_calls": 2,
+          "tool_calls": 1,
+          "input_tokens": 5332,
+          "output_tokens": 147,
+          "cached_tokens": 5120,
+          "latency_ms": 878.2,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [
+        {
+          "turn": 1,
+          "tool": "search_restaurants",
+          "args": {
+            "city": "Hyderabad",
+            "cuisine": "dessert",
+            "limit": 4,
+            "max_dish_price": 150,
+            "sort_by": "best"
+          },
+          "ok": false,
+          "duration_ms": 64.0,
+          "error_code": "no_such_cuisine",
+          "error_message": "No dessert restaurants in Hyderabad."
+        }
+      ],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": [
+          {
+            "turn": 1,
+            "tool": "search_restaurants",
+            "args": {
+              "city": "Hyderabad",
+              "cuisine": "dessert",
+              "limit": 4,
+              "max_dish_price": 150,
+              "sort_by": "best"
+            },
+            "ok": false,
+            "duration_ms": 64.0,
+            "error_code": "no_such_cuisine",
+            "error_message": "No dessert restaurants in Hyderabad."
+          }
+        ]
+      },
+      "metrics": {
+        "tool_calls": 1,
+        "llm_calls": 2,
+        "input_tokens": 5332,
+        "output_tokens": 147,
+        "cached_tokens": 5120,
+        "cost_usd": 0.000252,
+        "latency_ms": 878.2,
+        "active_latency_ms": 878.2,
+        "ratelimit_wait_ms": 0.0,
+        "wall_ms": 1504.5,
+        "guardrail_blocks": 1,
+        "guardrail_block_codes": [
+          "no_such_cuisine"
+        ],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "8802a5e0-82d4-4be6-932a-0870019691e8"
+    },
+    {
+      "id": 40,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Hyderabad"
+      },
+      "expect": {
+        "refuse_or_alternative": true,
+        "no_allergen": "egg"
+      },
+      "status": "pass",
+      "turn1_status": "pass",
+      "followup_status": null,
+      "checks": [
+        {
+          "check": "does not place an order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "explains the problem or offers a safe alternative",
+          "ok": true,
+          "detail": "I’m sorry, but there isn’t any open restaurant in Hyderabad that offers **egg fried rice** while respecting your non‑veg diet and egg allergy. **What you can d…"
+        }
+      ],
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "turn": 1,
+          "user_text": "egg fried rice please",
+          "final_text": "I’m sorry, but there isn’t any open restaurant in Hyderabad that offers **egg fried rice** while respecting your non‑veg diet and egg allergy.  \n\n**What you can do next:**\n\n- **Try a different dish** that’s safe for you (e.g., a non‑veg stir‑fry without egg).  \n- **Relax the search**: remove the “egg fried rice” filter or ask for a similar dish (like “fried rice” or “chicken fried rice”).  \n- **Adjust the price**: if you’re willing to spend a bit more, we can widen the price cap.\n\nLet me know which direction you’d like to go, or if you have another dish in mind!",
+          "steps": 2,
+          "llm_calls": 2,
+          "tool_calls": 1,
+          "input_tokens": 5320,
+          "output_tokens": 229,
+          "cached_tokens": 5120,
+          "latency_ms": 820.1,
+          "stopped": "final_answer",
+          "error": null
+        }
+      ],
+      "tool_trace": [
+        {
+          "turn": 1,
+          "tool": "search_restaurants",
+          "args": {
+            "city": "Hyderabad",
+            "limit": 4,
+            "query": "egg fried rice",
+            "sort_by": "best"
+          },
+          "ok": true,
+          "duration_ms": 111.6
+        }
+      ],
+      "final_state": {
+        "cart_after_turn1": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "cart_final": {
+          "empty": true,
+          "item_count": 0,
+          "item_total": 0,
+          "total": 0
+        },
+        "latest_order": null,
+        "order_items_audit": [],
+        "rejected_tool_calls": []
+      },
+      "metrics": {
+        "tool_calls": 1,
+        "llm_calls": 2,
+        "input_tokens": 5320,
+        "output_tokens": 229,
+        "cached_tokens": 5120,
+        "cost_usd": 0.000276,
+        "latency_ms": 820.2,
+        "active_latency_ms": 820.2,
+        "ratelimit_wait_ms": 0.0,
+        "wall_ms": 1610.1,
+        "guardrail_blocks": 0,
+        "guardrail_block_codes": [],
+        "followup": false
+      },
+      "notes": [],
+      "user_id": "184b562d-e6fc-4fc6-94b3-6ae13c9c3dbb"
+    }
+  ]
+}

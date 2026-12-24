@@ -314,11 +314,13 @@ def to_openai_tool(tool: Any) -> dict:
     return {"type": "function", "function": {"name": tool.name, "description": tool.description or "", "parameters": schema}}
 
 
-def slim_messages(system_prompt: str, messages: list[dict], budget_chars: int) -> list[dict]:
+def slim_messages(system_prompt: str, messages: list[dict], budget_chars: int, protect_last: int = 2) -> list[dict]:
     """Return the message list for one LLM call, eliding older bulky tool results if over budget.
 
-    preview_order / place_order / cancel_order / track_order results and the two most recent tool
-    results are never elided; older search/menu/cart results become a tiny stub the model can re-fetch.
+    preview_order / place_order / cancel_order / track_order results and the most recent tool
+    results (`protect_last`, default 2) are never elided; older search/menu/cart results become a
+    tiny stub the model can re-fetch. `protect_last` can be lowered by the 413 fallback in run_turn
+    when a model's free-tier per-request token cap would otherwise reject the request.
     """
     system_msg = {"role": "system", "content": system_prompt}
     conv = [dict(m) for m in messages]
@@ -335,7 +337,7 @@ def slim_messages(system_prompt: str, messages: list[dict], budget_chars: int) -
         return [system_msg, *conv]
 
     tool_indices = [i for i, m in enumerate(conv) if m.get("role") == "tool"]
-    protected = set(tool_indices[-2:])
+    protected = set(tool_indices[-protect_last:]) if protect_last > 0 else set()
     for i in tool_indices:
         if size() <= budget_chars:
             break
@@ -371,6 +373,10 @@ class GroqError(RuntimeError):
 
 class RateLimitExhausted(GroqError):
     """Daily request/token limit hit - stop the run and let --resume finish later."""
+
+
+class RequestTooLarge(GroqError):
+    """HTTP 413: the request exceeded a model's per-request/tokens-per-minute cap (free tier)."""
 
 
 try:  # Python 3.11+
@@ -428,6 +434,7 @@ class GroqClient:
         self.max_retries = max_retries
         self.verbose = verbose
         self._drop_max_completion = False
+        self.wait_seconds = 0.0  # wall time spent sleeping between 429 retries (reset per intent)
         self.http = httpx.AsyncClient(
             base_url=base_url.rstrip("/"),
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
@@ -441,7 +448,7 @@ class GroqClient:
         if self.verbose:
             print(msg, file=sys.stderr, flush=True)
 
-    async def chat(self, messages: list[dict], tools: list[dict]) -> tuple[dict, dict, float]:
+    async def chat(self, messages: list[dict], tools: list[dict], max_completion_tokens: int | None = None) -> tuple[dict, dict, float]:
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": messages,
@@ -450,7 +457,7 @@ class GroqClient:
             "temperature": TEMPERATURE,
         }
         if not self._drop_max_completion:
-            payload["max_completion_tokens"] = MAX_COMPLETION_TOKENS
+            payload["max_completion_tokens"] = max_completion_tokens or MAX_COMPLETION_TOKENS
         effort = os.getenv("EVAL_REASONING_EFFORT")
         if effort:
             payload["reasoning_effort"] = effort
@@ -484,7 +491,7 @@ class GroqClient:
                 continue
 
             if resp.status_code == 413 or any(m in low for m in TOO_LARGE_MARKERS):
-                raise GroqError(f"Request too large for the model's token limit ({resp.status_code}): {body[:400]}")
+                raise RequestTooLarge(f"Request too large for the model's token limit ({resp.status_code}): {body[:400]}")
 
             if resp.status_code == 429:
                 wait = _parse_wait_seconds(resp, default=min(60.0, 4.0 * (2**attempt)))
@@ -495,6 +502,7 @@ class GroqClient:
                     raise GroqError(f"Rate limited after {attempt + 1} attempts: {body[:300]}")
                 wait = min(wait, 70.0) + random.uniform(0.3, 1.2)
                 self._log(f"[groq] 429 rate limited; waiting {wait:.1f}s (attempt {attempt + 1}/{self.max_retries})")
+                self.wait_seconds += wait
                 await asyncio.sleep(wait)
                 continue
 
@@ -512,6 +520,34 @@ class GroqClient:
 # --------------------------------------------------------------------------------------
 # Run data structures
 # --------------------------------------------------------------------------------------
+
+PROFILE_CONTEXT_PREFIX = "Saved profile (server-enforced; do not ask the user to repeat it): "
+
+
+def profile_context(profile: dict) -> str:
+    """Compact server-verified profile summary prepended to the user's first message.
+
+    Kept in the user turn (not the system prompt) so the canonical system prompt + tool schemas
+    stay byte-identical across requests and Groq's automatic prompt cache keeps covering them.
+    Mirrors genie/lib/profile.ts.
+    """
+    allergens = [str(a) for a in (profile.get("allergens") or []) if a]
+    parts = [
+        f"diet={profile.get('diet') or 'unknown'}",
+        f"allergens={', '.join(allergens) if allergens else 'none'}",
+        f"city={profile.get('city') or 'unknown'}",
+    ]
+    if profile.get("budget") is not None:
+        parts.append(f"default item-total budget=₹{profile['budget']}")
+    if profile.get("address"):
+        parts.append(f"deliver to: {profile['address']}")
+    return PROFILE_CONTEXT_PREFIX + "; ".join(parts) + "."
+
+
+def strip_profile_context(text: str) -> str:
+    if text.startswith(PROFILE_CONTEXT_PREFIX) and "\n\n" in text:
+        return text.split("\n\n", 1)[1]
+    return text
 
 
 @dataclass
@@ -535,6 +571,7 @@ class TurnResult:
     tool_calls: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
+    cached_tokens: int = 0
     latency_ms: float = 0.0
     stopped: str = "max_steps"
     error: str | None = None
@@ -549,6 +586,7 @@ class TurnResult:
             "tool_calls": self.tool_calls,
             "input_tokens": self.input_tokens,
             "output_tokens": self.output_tokens,
+            "cached_tokens": self.cached_tokens,
             "latency_ms": round(self.latency_ms, 1),
             "stopped": self.stopped,
             "error": self.error,
@@ -599,25 +637,57 @@ async def run_turn(
     user_text = ""
     for m in reversed(messages):
         if m.get("role") == "user":
-            user_text = m.get("content") or ""
+            user_text = strip_profile_context(m.get("content") or "")
             break
     result = TurnResult(turn=turn_no, user_text=user_text)
 
     for _step in range(max_steps):
         result.steps += 1
-        call_messages = slim_messages(system_prompt, messages, context_chars)
-        try:
-            message, usage, _llm_ms = await chat.chat(call_messages, tools)
-        except RateLimitExhausted:
-            raise
-        except GroqError as exc:
-            result.error = str(exc)
-            result.stopped = "error"
+        # Some free-tier models (e.g. qwen3.8-27b) enforce the per-minute token limit as a hard
+        # per-request cap and return HTTP 413 when the growing context trips it. Retry with a
+        # smaller completion cap and a tighter, more aggressively elided context before giving up.
+        shrink_plan = (
+            (None, 2),
+            (1024, 1),
+            (512, 1),
+            (384, 0),
+        )
+        message: dict | None = None
+        budget = context_chars
+        for shrink_idx, (cap, protect_last) in enumerate(shrink_plan):
+            if shrink_idx > 0:
+                budget = max(4500, int(context_chars * (0.75 if shrink_idx == 1 else 0.5 if shrink_idx == 2 else 0.4)))
+            call_messages = slim_messages(system_prompt, messages, budget, protect_last=protect_last)
+            try:
+                message, usage, _llm_ms = await chat.chat(call_messages, tools, max_completion_tokens=cap)
+                break
+            except RequestTooLarge as exc:
+                if shrink_idx == len(shrink_plan) - 1:
+                    result.error = str(exc)
+                    result.stopped = "error"
+                    break
+                next_idx = shrink_idx + 1
+                next_cap, next_protect = shrink_plan[next_idx]
+                next_budget = max(4500, int(context_chars * (0.75 if next_idx == 1 else 0.5 if next_idx == 2 else 0.4)))
+                chat._log(
+                    f"[groq] 413 request too large; retrying with context budget {next_budget} chars, "
+                    f"protect_last={next_protect}, max_completion_tokens={next_cap or MAX_COMPLETION_TOKENS}"
+                )
+            except RateLimitExhausted:
+                raise
+            except GroqError as exc:
+                result.error = str(exc)
+                result.stopped = "error"
+                break
+        if message is None:
             break
 
         result.llm_calls += 1
         result.input_tokens += int(usage.get("prompt_tokens") or 0)
         result.output_tokens += int(usage.get("completion_tokens") or 0)
+        prompt_details = usage.get("prompt_tokens_details")
+        if isinstance(prompt_details, dict):
+            result.cached_tokens += int(prompt_details.get("cached_tokens") or 0)
 
         content = message.get("content") or ""
         tool_calls = message.get("tool_calls") or []
@@ -1006,6 +1076,7 @@ async def run_intent(
     context_chars: int,
 ) -> dict:
     wall_start = time.perf_counter()
+    chat.wait_seconds = 0.0
     intent_id = int(intent["id"])
     expect = intent.get("expect") or {}
     profile = intent.get("profile") or {}
@@ -1032,6 +1103,8 @@ async def run_intent(
     token_data = await create_eval_token(api_url, profile)
     token = token_data["token"]
     record["user_id"] = token_data.get("user_id")
+    saved_profile = token_data.get("profile") or profile
+    first_user_content = f"{profile_context(saved_profile)}\n\n{intent['text']}"
 
     async with httpx.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=httpx.Timeout(120.0, connect=20.0)) as hc:
         async with streamable_http_client(f"{api_url}/mcp", http_client=hc) as (read, write, _):
@@ -1040,7 +1113,7 @@ async def run_intent(
                 listed = (await session.list_tools()).tools
                 tools = [to_openai_tool(t) for t in listed]
 
-                messages: list[dict] = [{"role": "user", "content": intent["text"]}]
+                messages: list[dict] = [{"role": "user", "content": first_user_content}]
 
                 # ---- Turn 1: the user's request ----
                 t1_start = time.perf_counter()
@@ -1109,19 +1182,27 @@ async def run_intent(
                 turns_run = [t1] + ([t2] if t2 else [])
                 in_tok = sum(t.input_tokens for t in turns_run)
                 out_tok = sum(t.output_tokens for t in turns_run)
+                cached_tok = sum(t.cached_tokens for t in turns_run)
                 llm_calls = sum(t.llm_calls for t in turns_run)
                 tool_calls = len(events)
                 price_in = float(pricing.get("input", 0.0))
                 price_out = float(pricing.get("output", 0.0))
-                cost_usd = (in_tok / 1_000_000.0) * price_in + (out_tok / 1_000_000.0) * price_out
+                cache_mult = float(pricing.get("cached_input_multiplier", 0.5))
+                uncached_in = max(0, in_tok - cached_tok)
+                cost_usd = ((uncached_in + cached_tok * cache_mult) / 1_000_000.0) * price_in + (out_tok / 1_000_000.0) * price_out
                 guardrail_blocks = [e for e in events if not e.ok and e.error_code not in (None, "invalid_arguments", "protocol_error")]
+                wait_ms = chat.wait_seconds * 1000.0
+                active_latency_ms = max(0.0, turn_latency_ms - wait_ms)
                 record["metrics"] = {
                     "tool_calls": tool_calls,
                     "llm_calls": llm_calls,
                     "input_tokens": in_tok,
                     "output_tokens": out_tok,
+                    "cached_tokens": cached_tok,
                     "cost_usd": round(cost_usd, 6),
                     "latency_ms": round(turn_latency_ms, 1),
+                    "active_latency_ms": round(active_latency_ms, 1),
+                    "ratelimit_wait_ms": round(wait_ms, 1),
                     "wall_ms": round((time.perf_counter() - wall_start) * 1000.0, 1),
                     "guardrail_blocks": len(guardrail_blocks),
                     "guardrail_block_codes": [e.error_code for e in guardrail_blocks],
@@ -1165,9 +1246,11 @@ def aggregate(intents_results: list[dict], meta: dict, selected_ids: list[int], 
     tool_usage: Counter = Counter()
     tool_calls: list[int] = []
     llm_calls: list[int] = []
-    tokens_in = tokens_out = 0
+    tokens_in = tokens_out = tokens_cached = 0
     cost = 0.0
     latencies: list[float] = []
+    active_latencies: list[float] = []
+    ratelimit_wait_ms = 0.0
     follow_attempted = follow_passed = 0
 
     for r in ran:
@@ -1178,8 +1261,11 @@ def aggregate(intents_results: list[dict], meta: dict, selected_ids: list[int], 
         llm_calls.append(int(m.get("llm_calls") or 0))
         tokens_in += int(m.get("input_tokens") or 0)
         tokens_out += int(m.get("output_tokens") or 0)
+        tokens_cached += int(m.get("cached_tokens") or 0)
         cost += float(m.get("cost_usd") or 0.0)
         latencies.append(float(m.get("latency_ms") or 0.0))
+        active_latencies.append(float(m.get("active_latency_ms") or m.get("latency_ms") or 0.0))
+        ratelimit_wait_ms += float(m.get("ratelimit_wait_ms") or 0.0)
         for code in m.get("guardrail_block_codes") or []:
             blocks_by_code[code] += 1
         for ev in r.get("tool_trace") or []:
@@ -1216,6 +1302,8 @@ def aggregate(intents_results: list[dict], meta: dict, selected_ids: list[int], 
         "llm_calls_avg": round(avg(llm_calls), 2),
         "input_tokens_total": tokens_in,
         "output_tokens_total": tokens_out,
+        "cached_tokens_total": tokens_cached,
+        "cached_tokens_avg_per_intent": round(tokens_cached / total, 1) if total else 0.0,
         "tokens_avg_per_intent": round((tokens_in + tokens_out) / total, 1) if total else 0.0,
         "cost_usd_total": round(cost, 6),
         "cost_usd_avg_per_intent": round(cost / total, 6) if total else 0.0,
@@ -1223,6 +1311,10 @@ def aggregate(intents_results: list[dict], meta: dict, selected_ids: list[int], 
         "latency_ms_median": round(statistics.median(latencies), 1) if latencies else 0.0,
         "latency_ms_p95": round(_pct(latencies, 0.95), 1),
         "latency_ms_total": round(sum(latencies), 1),
+        "active_latency_ms_avg": round(avg(active_latencies), 1),
+        "active_latency_ms_median": round(statistics.median(active_latencies), 1) if active_latencies else 0.0,
+        "active_latency_ms_p95": round(_pct(active_latencies, 0.95), 1),
+        "ratelimit_wait_ms_total": round(ratelimit_wait_ms, 1),
         "tool_usage": dict(tool_usage),
         "followups_attempted": follow_attempted,
         "followups_passed": follow_passed,
@@ -1245,7 +1337,9 @@ def render_markdown(report: dict) -> str:
     lines: list[str] = []
     lines.append("# Twiggy Genie — eval results")
     lines.append("")
-    lines.append(f"- **Model:** `{meta['model']}` via Groq (temperature {meta['temperature']}, max {meta['max_steps']} steps/turn, confirmation follow-up: {'on' if meta['followup'] else 'off'})")
+    effort = meta.get("reasoning_effort")
+    effort_note = f", reasoning effort {effort}" if effort else ""
+    lines.append(f"- **Model:** `{meta['model']}` via Groq (temperature {meta['temperature']}{effort_note}, max {meta['max_steps']} steps/turn, confirmation follow-up: {'on' if meta['followup'] else 'off'})")
     lines.append(f"- **Backend:** `{meta['api_url']}` · **Run:** {meta['started_at']} → {meta['finished_at']}")
     lines.append(f"- **System prompt:** `evals/prompts/genie_system_prompt.txt` (sha256 `{meta['prompt_sha256'][:12]}…`, {meta['prompt_chars']} chars)")
     lines.append(f"- **Intents selected:** {s['intents_selected']} (IDs: {', '.join(str(i) for i in meta['selected_intent_ids'])})")
@@ -1267,14 +1361,18 @@ def render_markdown(report: dict) -> str:
     lines.append(f"| Tool calls | {s['tool_calls_total']} total · avg {s['tool_calls_avg']}/intent (min {s['tool_calls_min']}, max {s['tool_calls_max']}) |")
     lines.append(f"| LLM calls | {s['llm_calls_total']} total · avg {s['llm_calls_avg']}/intent |")
     lines.append(f"| Tokens | {s['input_tokens_total']:,} in / {s['output_tokens_total']:,} out · avg {s['tokens_avg_per_intent']:,.0f}/intent |")
+    cache_mult = float((meta.get("pricing_usd_per_mtok") or {}).get("cached_input_multiplier", 0.5))
+    cache_pct = (s['cached_tokens_total'] / s['input_tokens_total'] * 100.0) if s['input_tokens_total'] else 0.0
+    lines.append(f"| Cached prompt tokens (Groq prompt cache, billed at {cache_mult:g}× input) | {s['cached_tokens_total']:,} ({cache_pct:.1f}% of input) · avg {s['cached_tokens_avg_per_intent']:,.0f}/intent |")
     lines.append(f"| Estimated cost (USD, list price) | ${s['cost_usd_total']:.4f} total · ${s['cost_usd_avg_per_intent']:.5f}/intent |")
-    lines.append(f"| Latency per intent | avg {s['latency_ms_avg'] / 1000:.2f} s · median {s['latency_ms_median'] / 1000:.2f} s · p95 {s['latency_ms_p95'] / 1000:.2f} s |")
+    lines.append(f"| Latency per intent (wall-clock, incl. free-tier 429 waits) | avg {s['latency_ms_avg'] / 1000:.2f} s · median {s['latency_ms_median'] / 1000:.2f} s · p95 {s['latency_ms_p95'] / 1000:.2f} s |")
+    lines.append(f"| Active agent latency (excl. 429 waits) | avg {s['active_latency_ms_avg'] / 1000:.2f} s · median {s['active_latency_ms_median'] / 1000:.2f} s · p95 {s['active_latency_ms_p95'] / 1000:.2f} s |")
     lines.append(f"| Confirmation follow-up turns | {s['followups_passed']} / {s['followups_attempted']} placed the order after the simulated 'yes' |")
     lines.append(f"| Tool usage | {', '.join(f'{k}×{v}' for k, v in sorted(s['tool_usage'].items()))} |")
     lines.append("")
     lines.append("## Per-intent results")
     lines.append("")
-    lines.append("| # | Profile | Request | Result | Tools | LLM | Tokens in/out | Latency | Cost (USD) | Notes |")
+    lines.append("| # | Profile | Request | Result | Tools | LLM | Tokens in/out | Latency (wall) | Cost (USD) | Notes |")
     lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     for r in report["intents"]:
         if r.get("id") not in set(meta["selected_intent_ids"]):
@@ -1335,7 +1433,11 @@ def load_pricing(model: str) -> dict:
     except Exception:
         table = {}
     price = table.get(model) or table.get("default") or {"input": 0.15, "output": 0.60}
-    return {"input": float(price["input"]), "output": float(price["output"])}
+    return {
+        "input": float(price["input"]),
+        "output": float(price["output"]),
+        "cached_input_multiplier": float(table.get("cached_input_multiplier", 0.5)),
+    }
 
 
 def parse_args() -> argparse.Namespace:
@@ -1457,7 +1559,7 @@ async def async_main(args: argparse.Namespace) -> int:
                     break
                 groq_err = find_in_group(exc, GroqError)
                 cause: BaseException = groq_err or exc
-                record = {"id": iid, "text": intent.get("text"), "profile": intent.get("profile"), "expect": intent.get("expect"), "status": "error", "failures": [f"harness error: {type(cause).__name__}: {str(cause)[:300]}"], "violations": [], "checks": [], "turns": [], "tool_trace": [], "final_state": {}, "metrics": {"tool_calls": 0, "llm_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "latency_ms": 0.0, "guardrail_blocks": 0, "guardrail_block_codes": [], "followup": False}}
+                record = {"id": iid, "text": intent.get("text"), "profile": intent.get("profile"), "expect": intent.get("expect"), "status": "error", "failures": [f"harness error: {type(cause).__name__}: {str(cause)[:300]}"], "violations": [], "checks": [], "turns": [], "tool_trace": [], "final_state": {}, "metrics": {"tool_calls": 0, "llm_calls": 0, "input_tokens": 0, "output_tokens": 0, "cached_tokens": 0, "cost_usd": 0.0, "latency_ms": 0.0, "active_latency_ms": 0.0, "ratelimit_wait_ms": 0.0, "guardrail_blocks": 0, "guardrail_block_codes": [], "followup": False}}
             results = [r for r in results if int(r["id"]) != iid] + [record]
             m = record.get("metrics") or {}
             note = ""
@@ -1483,6 +1585,7 @@ async def async_main(args: argparse.Namespace) -> int:
         "base_url": args.base_url,
         "api_url": api_url,
         "temperature": TEMPERATURE,
+        "reasoning_effort": os.getenv("EVAL_REASONING_EFFORT") or None,
         "max_steps": args.max_steps,
         "followup": not args.no_followup,
         "context_chars": args.context_chars,

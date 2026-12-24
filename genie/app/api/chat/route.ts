@@ -12,8 +12,9 @@ import {
   toUIMessageStream,
   type UIMessage,
 } from 'ai';
-import { getToken } from '@/lib/backend';
+import { getProfile, getToken } from '@/lib/backend';
 import { connectMcp, getMcpTools } from '@/lib/mcp';
+import { profileContext } from '@/lib/profile';
 import { SYSTEM_PROMPT } from '@/lib/system-prompt';
 
 export const runtime = 'nodejs';
@@ -62,10 +63,31 @@ export async function POST(req: Request) {
   }
 
   try {
+    const profile = await getProfile(token);
     const tools = await getMcpTools(mcpClient);
     // GROQ_BASE_URL is optional (OpenAI-compatible proxy or a local test double); unset means Groq's API.
     const groq = createGroq({ apiKey, baseURL: process.env.GROQ_BASE_URL || undefined });
     const model = groq(process.env.GROQ_MODEL || DEFAULT_MODEL);
+
+    // Give the model the saved profile up front (saves a get_my_profile round-trip every intent) without
+    // touching the static system prompt, so the system prompt + tool schemas stay cacheable across steps.
+    const modelMessages = await convertToModelMessages(history);
+    if (profile) {
+      const note = profileContext(profile);
+      const firstUser = modelMessages.find((m) => m.role === 'user');
+      if (firstUser) {
+        if (typeof firstUser.content === 'string') {
+          firstUser.content = `${note}\n\n${firstUser.content}`;
+        } else if (Array.isArray(firstUser.content)) {
+          const textPart = firstUser.content.find((p) => p.type === 'text') as { type: 'text'; text: string } | undefined;
+          if (textPart) {
+            textPart.text = `${note}\n\n${textPart.text}`;
+          } else {
+            firstUser.content = [{ type: 'text', text: note }, ...firstUser.content];
+          }
+        }
+      }
+    }
 
     // Genie uses the canonical system prompt shared with evals/run.py (lib/system-prompt.ts, generated
     // from evals/prompts/genie_system_prompt.txt). The MCP server's `instructions` field repeats the same
@@ -73,7 +95,7 @@ export async function POST(req: Request) {
     const result = streamText({
       model,
       instructions: SYSTEM_PROMPT,
-      messages: await convertToModelMessages(history),
+      messages: modelMessages,
       tools,
       stopWhen: stepCountIs(MAX_STEPS),
       temperature: 0.2,

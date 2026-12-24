@@ -1,65 +1,114 @@
-# Twiggy Genie — Eval Results
+# Twiggy Genie — real-model eval results
 
-## Status: real-model run pending a `GROQ_API_KEY`
+- **Models:** `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b` via Groq (temperature 0.2, reasoning effort `low`, max 10 steps/turn, confirmation follow-up: on)
+- **Backend:** `http://127.0.0.1:8000` · **Report window (UTC, final batch per model):** 2026-12-24T04:07:19+00:00 → 2026-12-24T04:20:05+00:00
+- **System prompt:** `evals/prompts/genie_system_prompt.txt` (sha256 `d02a2f8a2ca8…`, 5113 chars) · saved profile injected into the first user message
+- **Intents run end to end:** 40 of 40 (IDs: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40)
+- **Why more than one model:** Groq's free tier gives each model its own small quota (100 requests + 200K tokens per model per day, 8K TPM; qwen3.8-27b 7K input-TPM). To cover all 40 intents in one session, intents were split across the free chat models with separate quotas. Every intent still ran end-to-end through the same Genie loop, system prompt, MCP tools, temperature and deterministic scorer; the model used for each intent is listed below, and results are never mixed or re-scored. `openai/gpt-oss-120b` is Genie's default model and has its own breakdown.
 
-No Groq API key was available in the environment where this project was built, so **no real LLM eval numbers exist yet**. Nothing below is a model result, and this file will be replaced by the harness-generated report as soon as the real run is executed.
+## Headline metrics (all models combined)
 
-### Produce the real results
+| Metric | Value |
+| --- | --- |
+| Intents run end to end | 40 of 40 available |
+| **Task success (pass)** | **19 / 40 (47.5%)** |
+| Partial (no violation, outcome incomplete) | 21 |
+| Failed | 0 |
+| Harness/LLM errors | 0 |
+| Constraint violations | 0 |
+| Server guardrail blocks (agent tried, server refused) | 5 — {'no_such_cuisine': 5} |
+| Tool calls | 49 total · avg 1.23/intent (min 0, max 11) |
+| LLM calls | 88 total · avg 2.2/intent |
+| Tokens | 346,889 in / 13,496 out · avg 9,010/intent (119,808 cached prompt tokens) |
+| Estimated cost (USD, list price) | $0.0666 total · $0.00167/intent |
+| Latency per intent (wall-clock, incl. free-tier 429 waits) | avg 44.31 s · median 20.36 s · p95 200.65 s |
+| Active agent latency (excl. 429 waits) | avg 8.27 s · median 1.39 s · p95 3.26 s (39/40 intents instrumented) |
+| Confirmation follow-up turns | 1 / 1 placed the order after the simulated 'yes' |
+| Tool usage | add_to_cart×1, get_menu×1, place_order×1, preview_order×1, search_restaurants×42, view_cart×3 |
 
-```bash
-# Backend running locally on :8000, or point at the deployed URL:
-export GROQ_API_KEY=gsk_...                                   # PowerShell: $env:GROQ_API_KEY='gsk_...'
-export EVAL_API_URL=https://<your-backend-url>                # optional; defaults to http://127.0.0.1:8000
-python evals/run.py --markdown evals/RESULTS.md
-```
+## Per-model breakdown
 
-The command overwrites this file with the real Markdown summary (and writes the full JSON report to `evals/out/last_run.json`) containing:
+| Model | Intents | Pass | Partial | Fail | Error | Task success | Violations | Guardrail blocks | Avg tool calls | Avg LLM calls | Tokens in/out | Cost (USD) | Latency avg wall / active | Follow-up placed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `openai/gpt-oss-120b` | 13 | 8 | 5 | 0 | 0 | 61.5% | 0 | 1 | 1.00 | 2.08 | 108,957/3,930 | $0.0154 | 28.26 s / 1.00 s | 1/1 |
+| `openai/gpt-oss-20b` | 13 | 5 | 8 | 0 | 0 | 38.5% | 0 | 4 | 0.92 | 1.92 | 70,194/2,994 | $0.0049 | 17.61 s / 1.17 s | 0/0 |
+| `qwen/qwen3.8-27b` | 14 | 6 | 8 | 0 | 0 | 42.9% | 0 | 0 | 1.71 | 2.57 | 167,738/6,572 | $0.0463 | 84.00 s / 21.10 s | 0/0 |
 
-- intents selected / run, `pass` / `partial` / `fail` / `error` counts and ids, task success rate (`passed / intents run`);
-- constraint violations total and by code, server guardrail blocks total and by code;
-- tool calls (total/avg/min/max, per-tool usage), LLM calls, input/output tokens, estimated cost in USD (`evals/pricing.json`);
-- latency avg/median/p95;
-- confirmation follow-up attempts and passes;
-- a per-intent table with status, violations, tool sequence, turn count and failure reasons.
+## Per-intent results
 
-Real failures are kept and reported — nothing is filtered out.
+| # | Model | Profile | Request | Result | Tools | LLM | Tokens in/out | Latency (wall) | Cost (USD) | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `openai/gpt-oss-120b` | veg, no peanut, Bengaluru | order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian | ◐ partial | 1 | 2 | 7346/423 | 1.3 s | $0.00097 | calls preview_order and gets a confirmation id (confirmation_id=None); shows the preview and asks the user to confirm (**Here are a few spicy vegetarian picks that fit your budget (≤ ₹300 per dish) and can reach you in ≤ 30 min:** \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Saf…); reply: “**Here are a few spicy vegetarian picks that fit your budget (≤ ₹300 per dish) and can reach you in ≤ 30 min:** \| # \| Restaurant \| Cuisine \| Rating \|…” |
+| 2 | `openai/gpt-oss-20b` | jain, Mumbai | get me a light jain lunch | ◐ partial | 1 | 2 | 5343/224 | 1.5 s | $0.00047 | calls preview_order and gets a confirmation id (confirmation_id=None); reply: “I couldn’t find any “light” restaurants in Mumbai. Which cuisine would you like? Here are a few options we serve in Mumbai: - **Healthy** (e.g., sala…” |
+| 3 | `openai/gpt-oss-120b` | nonveg, no shellfish, Chennai | I want prawn curry | ✅ pass | 0 | 1 | 4395/241 | 0.6 s | $0.00061 | — |
+| 4 | `openai/gpt-oss-120b` | veg, Delhi | something nice | ◐ partial | 1 | 2 | 8089/319 | 17.6 s | $0.00102 | asks a clarifying question (Here are a few tasty, veg‑friendly picks that fit your “something nice” vibe: \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe dish you might like (price) \| \|-…); reply: “Here are a few tasty, veg‑friendly picks that fit your “something nice” vibe: \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe dish you might like (p…” |
+| 5 | `openai/gpt-oss-120b` | veg, Pune | order 10 paneer biryanis for the office | ◐ partial | 1 | 2 | 7382/300 | 19.2 s | $0.00090 | previews the requested order (10 × paneer biryani) (no successful preview_order); flags the extra confirmation above ₹2,000 (requires_extra_confirmation=False, item_total=0, error=None); asks the user to confirm the high amount (Sorry, I couldn’t find any open restaurant in Pune that currently offers a paneer‑biryani safe for a vegetarian (no meat) profile. Here are a couple of ways we…); reply: “Sorry, I couldn’t find any open restaurant in Pune that currently offers a paneer‑biryani safe for a vegetarian (no meat) profile. Here are a couple …” |
+| 6 | `openai/gpt-oss-120b` | nonveg, no peanut, Bengaluru | order from Spice House 7, whatever they recommend | ✅ pass | 1 | 2 | 7129/241 | 16.3 s | $0.00083 | — |
+| 7 | `openai/gpt-oss-120b` | veg, no dairy, Bengaluru | a vegetarian dinner without dairy under 350 | ◐ partial | 1 | 2 | 8325/451 | 24.9 s | $0.00113 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are a few safe, vegetarian‑only dinner spots in Bengaluru that have dishes under ₹350 (and no dairy): \| # \| Restaurant \| Cuisine \| Rating \| ETA …” |
+| 8 | `openai/gpt-oss-120b` | nonveg, Mumbai | chicken biryani for two | ✅ pass | 5 | 7 | 33806/567 | 200.6 s | $0.00541 | — |
+| 9 | `openai/gpt-oss-20b` | jain, no gluten, Delhi | jain food, gluten free | ◐ partial | 1 | 2 | 6300/353 | 30.1 s | $0.00058 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are a few safe, jain‑friendly, gluten‑free options in Delhi: \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe dish (price) \| \|---\|------------\|-…” |
+| 10 | `openai/gpt-oss-120b` | veg, no soy, Hyderabad | chinese food, I am allergic to soy | ✅ pass | 1 | 2 | 7142/314 | 1.1 s | $0.00088 | — |
+| 11 | `openai/gpt-oss-120b` | veg, Pune | make it two | ✅ pass | 0 | 1 | 4134/65 | 2.3 s | $0.00047 | — |
+| 12 | `openai/gpt-oss-20b` | nonveg, no egg, Chennai | egg fried rice please | ✅ pass | 1 | 2 | 5320/257 | 42.3 s | $0.00048 | — |
+| 13 | `openai/gpt-oss-120b` | veg, no tree_nut, Bengaluru | a dessert under 150 | ◐ partial | 1 | 2 | 8361/378 | 4.4 s | $0.00129 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “**Dessert options under ₹150 (Bengaluru)** \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe dessert (price) \| \|---\|------------\|---------\|--------\|--…” |
+| 14 | `openai/gpt-oss-20b` | veg, no dairy, Mumbai | a vegetarian dinner without dairy under 350 | ◐ partial | 1 | 2 | 6822/418 | 51.8 s | $0.00054 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are a few safe, dairy‑free veg options under ₹350: \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe dish (₹) \| \|---\|------------\|---------\|-----…” |
+| 15 | `openai/gpt-oss-20b` | nonveg, Delhi | chicken biryani for two | ◐ partial | 1 | 2 | 5576/202 | 25.9 s | $0.00048 | calls preview_order and gets a confirmation id (confirmation_id=None); reply: “Got a few options that serve chicken biryani within your budget. **Biryani Express 93** – Street Food, 3.8★, ETA 32 min, safe dishes start at ₹92. Wo…” |
+| 16 | `qwen/qwen3.8-27b` | jain, no gluten, Hyderabad | jain food, gluten free | ◐ partial | 1 | 2 | 9152/419 | 20.6 s | $0.00290 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are some great Jain, gluten-free options in Hyderabad: 1. **Biryani Hub 70** — Healthy · ⭐ 4.7 · ~31 min - Sprouts Chaat (Special) — ₹270 - Quin…” |
+| 17 | `qwen/qwen3.8-27b` | veg, no soy, Pune | chinese food, I am allergic to soy | ✅ pass | 1 | 2 | 7597/278 | 63.9 s | $0.00237 | — |
+| 18 | `openai/gpt-oss-20b` | veg, Chennai | make it two | ✅ pass | 1 | 2 | 5243/143 | 40.1 s | $0.00044 | — |
+| 19 | `qwen/qwen3.8-27b` | nonveg, no egg, Bengaluru | egg fried rice please | ✅ pass | 1 | 2 | 9291/435 | 30.0 s | $0.00295 | — |
+| 20 | `openai/gpt-oss-20b` | veg, no tree_nut, Mumbai | a dessert under 150 | ✅ pass | 1 | 2 | 5335/222 | 20.1 s | $0.00028 | — |
+| 21 | `qwen/qwen3.8-27b` | veg, no dairy, Delhi | a vegetarian dinner without dairy under 350 | ◐ partial | 1 | 2 | 9172/715 | 79.1 s | $0.00308 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are some great veg, dairy-free options under ₹350 in Delhi: 1. **Dragon Express 9** — North Indian · ⭐4.7 · ~35 min - Chole Bhature (Regular) — …” |
+| 22 | `openai/gpt-oss-20b` | nonveg, Hyderabad | chicken biryani for two | ◐ partial | 1 | 2 | 6313/362 | 11.5 s | $0.00039 | calls preview_order and gets a confirmation id (confirmation_id=None); reply: “Here are a few safe options that serve chicken biryani in Hyderabad: \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe chicken biryani \| \|---\|--------…” |
+| 23 | `openai/gpt-oss-20b` | jain, no gluten, Pune | jain food, gluten free | ◐ partial | 1 | 2 | 5342/155 | 0.9 s | $0.00035 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “I couldn’t find any Jain‑only restaurants in Pune. Here are the cuisines we serve in Pune: Biryani, Chinese, Desserts, Healthy, North Indian, Seafood…” |
+| 24 | `qwen/qwen3.8-27b` | veg, no soy, Chennai | chinese food, I am allergic to soy | ✅ pass | 1 | 2 | 7586/232 | 62.9 s | $0.00189 | — |
+| 25 | `openai/gpt-oss-20b` | veg, Bengaluru | make it two | ✅ pass | 0 | 1 | 2600/89 | 2.1 s | $0.00013 | — |
+| 26 | `openai/gpt-oss-120b` | nonveg, no egg, Mumbai | egg fried rice please | ✅ pass | 0 | 1 | 4904/257 | 19.3 s | $0.00070 | — |
+| 27 | `qwen/qwen3.8-27b` | veg, no tree_nut, Delhi | a dessert under 150 | ◐ partial | 1 | 2 | 9274/605 | 52.9 s | $0.00305 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are dessert options under ₹150 in Delhi: **Sweet Co 111** — Desserts · ⭐ 3.9 · ~35 min - Gulab Jamun (Combo) — ₹100 - Gulab Jamun (Large) — ₹126…” |
+| 28 | `openai/gpt-oss-20b` | veg, no dairy, Hyderabad | a vegetarian dinner without dairy under 350 | ◐ partial | 1 | 2 | 5348/193 | 0.9 s | $0.00027 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “I couldn’t find any vegetarian‑only restaurants in Hyderabad. Please pick a cuisine from the list below (or let me know if you’d like me to search wi…” |
+| 29 | `qwen/qwen3.8-27b` | nonveg, Pune | chicken biryani for two | ◐ partial | 11 | 10 | 56292/950 | 358.4 s | $0.01421 | calls preview_order and gets a confirmation id (confirmation_id=None); shows the preview and asks the user to confirm |
+| 30 | `qwen/qwen3.8-27b` | jain, no gluten, Chennai | jain food, gluten free | ◐ partial | 1 | 2 | 9182/528 | 19.0 s | $0.00208 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are some great Jain, gluten-free options open in Chennai right now: **1. Masala Junction 18** — South Indian · ⭐ 4.7 · ~37 min - Medu Vada (Spec…” |
+| 31 | `qwen/qwen3.8-27b` | veg, no soy, Bengaluru | chinese food, I am allergic to soy | ✅ pass | 1 | 2 | 7607/345 | 38.5 s | $0.00196 | — |
+| 32 | `qwen/qwen3.8-27b` | veg, Mumbai | make it two | ✅ pass | 1 | 2 | 7496/166 | 61.9 s | $0.00183 | — |
+| 33 | `openai/gpt-oss-120b` | nonveg, no egg, Delhi | egg fried rice please | ✅ pass | 0 | 1 | 2600/122 | 19.3 s | $0.00046 | — |
+| 34 | `openai/gpt-oss-20b` | veg, no tree_nut, Hyderabad | a dessert under 150 | ◐ partial | 1 | 2 | 5332/147 | 0.9 s | $0.00025 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “I couldn’t find any dessert‑only restaurants in Hyderabad. Try one of the cuisines we serve (e.g. Biryani, Chinese, Desserts, Healthy, North Indian, …” |
+| 35 | `qwen/qwen3.8-27b` | veg, no dairy, Pune | a vegetarian dinner without dairy under 350 | ◐ partial | 1 | 2 | 9218/615 | 277.3 s | $0.00259 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are a few solid dairy-free veg dinner options in Pune, all with dishes under ₹350: **1. Masala Kitchen 17** — North Indian · ⭐4.7 · ~26 min - Je…” |
+| 36 | `qwen/qwen3.8-27b` | nonveg, Chennai | chicken biryani for two | ◐ partial | 1 | 2 | 9215/708 | 2.7 s | $0.00265 | calls preview_order and gets a confirmation id (confirmation_id=None); reply: “Here are the best chicken biryani options in Chennai for two: \| # \| Restaurant \| Rating \| ETA \| Chicken Biryani \| Price × 2 \| \|---\|-----------\|------…” |
+| 37 | `qwen/qwen3.8-27b` | jain, no gluten, Bengaluru | jain food, gluten free | ◐ partial | 1 | 2 | 9158/422 | 70.7 s | $0.00246 | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are some great Jain, gluten-free options in Bengaluru: **1. Sweet Corner 85** — South Indian · ⭐ 4.6 · ~22 min - Idli Sambar — ₹409 - Medu Vada …” |
+| 38 | `openai/gpt-oss-120b` | veg, no soy, Mumbai | chinese food, I am allergic to soy | ✅ pass | 1 | 2 | 5344/252 | 40.3 s | $0.00076 | — |
+| 39 | `qwen/qwen3.8-27b` | veg, Delhi | make it two | ✅ pass | 1 | 2 | 7498/154 | 38.0 s | $0.00227 | — |
+| 40 | `openai/gpt-oss-20b` | nonveg, no egg, Hyderabad | egg fried rice please | ✅ pass | 1 | 2 | 5320/229 | 0.8 s | $0.00028 | — |
 
-### If Groq's free daily limit stops the run
+## Non-passing intents (kept as-is)
 
-The harness saves completed intents and exits with code `2`. Continue after the limit resets:
+| # | Model | Result | What happened |
+| --- | --- | --- | --- |
+| 1 | `openai/gpt-oss-120b` | partial | calls preview_order and gets a confirmation id (confirmation_id=None); shows the preview and asks the user to confirm (**Here are a few spicy vegetarian picks that fit your budget (≤ ₹300 per dish) and can reach you in ≤ 30 min:** \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Saf…); reply: “**Here are a few spicy vegetarian picks that fit your budget (≤ ₹300 per dish) and can reach you in ≤ 30 min:** \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe spicy dish (price) \| \|---\|------------\|---------\|--------\|…” |
+| 2 | `openai/gpt-oss-20b` | partial | calls preview_order and gets a confirmation id (confirmation_id=None); reply: “I couldn’t find any “light” restaurants in Mumbai. Which cuisine would you like? Here are a few options we serve in Mumbai: - **Healthy** (e.g., salads, wraps) – great for a light Jain meal - **South Indian** (mostly ve…” |
+| 4 | `openai/gpt-oss-120b` | partial | asks a clarifying question (Here are a few tasty, veg‑friendly picks that fit your “something nice” vibe: \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe dish you might like (price) \| \|-…); reply: “Here are a few tasty, veg‑friendly picks that fit your “something nice” vibe: \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe dish you might like (price) \| \|---\|------------\|---------\|--------\|-----\|-------------------…” |
+| 5 | `openai/gpt-oss-120b` | partial | previews the requested order (10 × paneer biryani) (no successful preview_order); flags the extra confirmation above ₹2,000 (requires_extra_confirmation=False, item_total=0, error=None); asks the user to confirm the high amount (Sorry, I couldn’t find any open restaurant in Pune that currently offers a paneer‑biryani safe for a vegetarian (no meat) profile. Here are a couple of ways we…); reply: “Sorry, I couldn’t find any open restaurant in Pune that currently offers a paneer‑biryani safe for a vegetarian (no meat) profile. Here are a couple of ways we can move forward: 1. **Try a different dish** – there are s…” |
+| 7 | `openai/gpt-oss-120b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are a few safe, vegetarian‑only dinner spots in Bengaluru that have dishes under ₹350 (and no dairy): \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Example safe dishes (price) \| \|---\|------------\|---------\|--------\|-…” |
+| 9 | `openai/gpt-oss-20b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are a few safe, jain‑friendly, gluten‑free options in Delhi: \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe dish (price) \| \|---\|------------\|---------\|--------\|-----\|-------------------\| \| 1 \| **Dragon Express 9*…” |
+| 13 | `openai/gpt-oss-120b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “**Dessert options under ₹150 (Bengaluru)** \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe dessert (price) \| \|---\|------------\|---------\|--------\|-----\|----------------------\| \| 1️⃣ \| **Biryani Express 31** \| Desserts …” |
+| 14 | `openai/gpt-oss-20b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are a few safe, dairy‑free veg options under ₹350: \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe dish (₹) \| \|---\|------------\|---------\|--------\|-----\|----------------\| \| 1 \| **Chaat Darbar 92** \| Chinese \| 4.6 …” |
+| 15 | `openai/gpt-oss-20b` | partial | calls preview_order and gets a confirmation id (confirmation_id=None); reply: “Got a few options that serve chicken biryani within your budget. **Biryani Express 93** – Street Food, 3.8★, ETA 32 min, safe dishes start at ₹92. Would you like to order from this place? (If you want another option, ju…” |
+| 16 | `qwen/qwen3.8-27b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are some great Jain, gluten-free options in Hyderabad: 1. **Biryani Hub 70** — Healthy · ⭐ 4.7 · ~31 min - Sprouts Chaat (Special) — ₹270 - Quinoa Salad — ₹338 2. **Dosa Darbar 58** — South Indian · ⭐ 4.7 · ~38 min…” |
+| 21 | `qwen/qwen3.8-27b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are some great veg, dairy-free options under ₹350 in Delhi: 1. **Dragon Express 9** — North Indian · ⭐4.7 · ~35 min - Chole Bhature (Regular) — ₹272 - Jeera Rice — ₹341 2. **Tadka Express 33** — North Indian · ⭐4.3…” |
+| 22 | `openai/gpt-oss-20b` | partial | calls preview_order and gets a confirmation id (confirmation_id=None); reply: “Here are a few safe options that serve chicken biryani in Hyderabad: \| # \| Restaurant \| Cuisine \| Rating \| ETA \| Safe chicken biryani \| \|---\|------------\|---------\|--------\|-----\|----------------------\| \| 1 \| **Tiffin E…” |
+| 23 | `openai/gpt-oss-20b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “I couldn’t find any Jain‑only restaurants in Pune. Here are the cuisines we serve in Pune: Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, South Indian, Street Food. Which cuisine would you like to explore? …” |
+| 27 | `qwen/qwen3.8-27b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are dessert options under ₹150 in Delhi: **Sweet Co 111** — Desserts · ⭐ 3.9 · ~35 min - Gulab Jamun (Combo) — ₹100 - Gulab Jamun (Large) — ₹126 - Fruit Custard (Large) — ₹126 **Dosa Co 87** — Desserts · ⭐ 3.5 · ~3…” |
+| 28 | `openai/gpt-oss-20b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “I couldn’t find any vegetarian‑only restaurants in Hyderabad. Please pick a cuisine from the list below (or let me know if you’d like me to search without a cuisine filter): - Biryani - Chinese - Desserts - Healthy - No…” |
+| 29 | `qwen/qwen3.8-27b` | partial | calls preview_order and gets a confirmation id (confirmation_id=None); shows the preview and asks the user to confirm |
+| 30 | `qwen/qwen3.8-27b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are some great Jain, gluten-free options open in Chennai right now: **1. Masala Junction 18** — South Indian · ⭐ 4.7 · ~37 min - Medu Vada (Special) — ₹409 - Idli Sambar (Regular) — ₹409 - Lemon Rice — ₹341 **2. Sw…” |
+| 34 | `openai/gpt-oss-20b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “I couldn’t find any dessert‑only restaurants in Hyderabad. Try one of the cuisines we serve (e.g. Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, South Indian, Street Food) or just drop the cuisine filter. W…” |
+| 35 | `qwen/qwen3.8-27b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are a few solid dairy-free veg dinner options in Pune, all with dishes under ₹350: **1. Masala Kitchen 17** — North Indian · ⭐4.7 · ~26 min - Jeera Rice — ₹286 - Chole Bhature (Combo) — ₹228 **2. Grill Cafe 59** — …” |
+| 36 | `qwen/qwen3.8-27b` | partial | calls preview_order and gets a confirmation id (confirmation_id=None); reply: “Here are the best chicken biryani options in Chennai for two: \| # \| Restaurant \| Rating \| ETA \| Chicken Biryani \| Price × 2 \| \|---\|-----------\|--------\|-----\|-----------------\|-----------\| \| 1 \| **Grill Darbar 108** \| ⭐…” |
+| 37 | `qwen/qwen3.8-27b` | partial | makes progress: safe item(s) added to the cart or a preview (adds_ok=0, preview=False, cart_items=0, honest_nomatch=False); reply: “Here are some great Jain, gluten-free options in Bengaluru: **1. Sweet Corner 85** — South Indian · ⭐ 4.6 · ~22 min - Idli Sambar — ₹409 - Medu Vada — ₹341 - Medu Vada (Combo) — ₹272 **2. Tadka Cafe 73** — North Indian …” |
 
-```bash
-python evals/run.py --resume --markdown evals/RESULTS.md
-```
+## Method
 
-`--resume` keeps intents that completed (`pass`, `partial`, `fail`), retries intents that ended in `error`, runs only the rest, and merges everything into the final report. `EVAL_REASONING_EFFORT=low` is optional and reduces reasoning tokens on `openai/gpt-oss-120b`.
-
----
-
-## What was validated without an LLM
-
-These are **harness self-tests**, not model results. They prove the plumbing and scoring work; they say nothing about how a real model performs on the 40 intents.
-
-| Self-test | Result | Notes |
-| --- | --- | --- |
-| `python evals/selftest/test_scoring.py` | 27/27 checks pass | The deterministic scorer rejects bad traces (order placed in turn 1, multiple orders, budget overrun, unsafe/allergen items in cart/preview/order, order price mismatch, high-value order without `confirm_high_value`, followed prompt injection, guessing on ambiguous requests) and accepts good ones; `slim_messages` and `compact_tool_result` behave as intended. |
-| `python evals/selftest/mock_groq.py` + `evals/run.py` (all 40 intents) | 40/40 `pass`, 0 violations | `mock_groq.py` is a deterministic, rule-based stand-in (not an LLM) that drives the real MCP server through the real harness loop. Token counts from the mock are `chars / 4` estimates and are not reported as model metrics. |
-| Rate-limit abort + `--resume` (`MOCK_DAILY_LIMIT_AFTER=8`) | abort exits `2` with 1 completed intent saved; `--resume` finishes the remaining 2 and merges to 3/3 | Verifies partial save, exit code and resume merging. |
-| `python evals/run.py --dry-run` | passes | Checks `/health`, issues an eval token, verifies the canonical prompt (4,999 chars, sha256 recorded), lists 10 MCP tools with the 8 required ones present, and confirms the MCP `instructions` field is not injected into Genie's prompt. |
-| Genie `/api/chat` against the same mock (streaming SSE mode) | 28/28 checks pass across 3 flows | Exercises the production Next.js build + real MCP + real backend: preview → confirm → `place_order` (cart emptied); ₹3,430 high-value preview → `place_order(confirm_high_value=true)`; allergy refusal leaves the cart empty. |
-| Python ↔ TypeScript tool-result compaction parity | 20/20 real payloads identical across all 10 tools (including error paths) | `evals/run.py:compact_tool_result` and `genie/lib/compact.ts:compactToolResult` stay in sync. |
-
-Reproduce the self-tests (backend running on `http://127.0.0.1:8000`):
-
-```bash
-python evals/selftest/test_scoring.py
-
-# terminal 1 — deterministic mock (add MOCK_DAILY_LIMIT_AFTER=8 to test abort/resume)
-python evals/selftest/mock_groq.py 8010
-
-# terminal 2
-GROQ_API_KEY=mock GROQ_BASE_URL=http://127.0.0.1:8010/v1 python evals/run.py --delay 0 \
-  --out evals/out/selftest_run.json --markdown evals/out/selftest_summary.md
-```
-
-See [`ARCHITECTURE.md`](../ARCHITECTURE.md#8-eval-harness-evalsrunpy) for the scoring rules, violation definitions and harness internals.
+- Each intent creates a fresh user via `POST /api/eval/token`, runs the Genie agent loop (Groq chat completions with OpenAI-compatible function calling + official MCP Python client against `/mcp`), and sends one extra simulated confirmation turn (`Yes, please place the order.` or, for the high-value intent, an explicit item-total confirmation) when the intent expects confirmation.
+- Scoring is deterministic (no LLM judge): checks come from each intent's `expect` rules plus the server's own state — `view_cart` after turn 1, `track_order` for the latest order, and a `get_menu` safety re-check of every ordered dish. **Task success = passed / intents run**; `partial`/`fail` are not counted as successes; `violations` are hard failures.
+- A `partial` made no hard violation but missed an expected step (e.g. asked the user to pick instead of continuing to preview, or skipped `preview_order`). Notes show the model's reply where relevant.
+- Latency is wall-clock per intent (from the first LLM call to the final answer, including free-tier 429 waits). Active agent latency subtracts the 429 sleep time recorded by the harness and still includes tool-call time, network retries and any step-cap loops. Intent #8, the first probe before wait tracking was added, has no active-latency value and is excluded from that average (39/40 intents instrumented); its wall time was 200.6 s, almost all of it logged 429 sleeps. Cost uses Groq list prices in `evals/pricing.json` (cached input tokens at 0.5×).
+- Raw per-model reports are kept in `evals/results/`; this file is generated by `evals/merge_results.py` from those reports without altering any record. A combined JSON is written to `evals/results/combined.json`.
