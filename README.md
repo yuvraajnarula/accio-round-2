@@ -225,11 +225,13 @@ git push -u origin main
 ### 2. Backend + Postgres (Render Blueprint, ~2 minutes)
 
 1. Render Dashboard → **New → Blueprint** → select the repo. Render reads [`render.yaml`](render.yaml) and creates:
-   - `twiggy-db` — free Render Postgres, database `twiggy`, user `twiggy`;
-   - `twiggy-backend` — free Docker web service (`rootDir: backend`, `dockerfilePath: Dockerfile`), health check `/health`, `AUTO_SEED=true`, `JWT_SECRET` generated, `DATABASE_URL` wired from the database.
+   - `twiggy-db` — free Render Postgres in **Singapore**, database `twiggy`, user `twiggy`;
+   - `twiggy-backend` — free Docker web service in **Singapore** (`rootDir: backend`, `dockerfilePath: Dockerfile`), health check `/health`, `AUTO_SEED=true`, `JWT_SECRET` generated, `DATABASE_URL` wired from the database.
 2. Click **Apply** and wait for the health check to pass (first boot seeds 120 restaurants and 3,000 dishes; the `/health` response reports them).
 3. Copy the service URL, e.g. `https://twiggy-backend-xxxx.onrender.com`.
 4. Confirm: `curl https://twiggy-backend-xxxx.onrender.com/health`.
+
+> **Region must match.** Render's internal database hostname (`dpg-…-a`) only resolves from a service in the same region, and a database's region defaults to `oregon` if omitted. `render.yaml` sets `region: singapore` on both. Region is immutable after creation, so if a service fails with `failed to resolve host 'dpg-…-a'`, delete both resources (they are empty) and apply the Blueprint again — or use the database's **External Database URL** as `DATABASE_URL` (cross-region and slower, not recommended for the free tier).
 
 > **Do not pick "Static Site"** — it asks for a Build Command and Publish Directory, which only apply to static frontends. The backend must be a **Docker Web Service** (via the Blueprint above, or **New → Web Service** → Language **Docker** → **Root Directory** `backend` → Dockerfile Path `Dockerfile` (relative to Root Directory), no build command, health check path `/health`, env `DATABASE_URL` + `JWT_SECRET` + `AUTO_SEED=true`). Render's Docker build context is the Root Directory (repo root by default), so leaving it blank while pointing at `backend/Dockerfile` fails with `COPY requirements.txt ... not found`. If you prefer to keep Root Directory blank, set Dockerfile Path `backend/Dockerfile` and Docker Context Directory `backend` (if shown).
 

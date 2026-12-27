@@ -4,6 +4,10 @@
 #
 # Using Neon instead of Render Postgres? Delete the `databases:` block, set DATABASE_URL on the
 # web service to your Neon connection string (postgresql://...?sslmode=require) and keep JWT_SECRET.
+#
+# Region matters: Render's internal database hostname (dpg-...-a) only resolves from services in
+# the same region, and region is immutable after creation. The database defaults to `oregon`, so
+# both resources must declare the same region explicitly (singapore here).
 services:
   - type: web
     name: twiggy-backend
@@ -35,5 +39,7 @@ services:
 databases:
   - name: twiggy-db
     plan: free
+    # Must match the web service region (Render's database default is oregon).
+    region: singapore
     databaseName: twiggy
     user: twiggy
