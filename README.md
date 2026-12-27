@@ -16,20 +16,21 @@ Deep dive on design decisions and internals: [`ARCHITECTURE.md`](ARCHITECTURE.md
 
 | Item | Status |
 | --- | --- |
-| Backend: REST API, `/api/eval/token`, `/mcp` (10 tools), guardrails, order simulator | Complete — **132** unit/integration tests pass; **23** live guardrail-matrix tests pass against the running server |
-| Genie UI + `/api/chat` agent loop | Complete — production build passes; MCP wiring, saved-profile injection and the full chat/confirm loop verified locally against a deterministic OpenAI-compatible test double; the same agent loop ran end-to-end on real Groq models in the eval below |
+| Backend: REST API, `/api/eval/token`, `/mcp` (10 tools), guardrails, order simulator | Complete — **132** unit/integration tests pass; **23/23** live guardrail-matrix tests pass against the deployed Render backend (`https://twiggy-backend-thgf.onrender.com`) |
+| Genie UI + `/api/chat` agent loop | Complete — production build passes; MCP wiring, saved-profile injection and the full chat/confirm loop verified locally against a deterministic OpenAI-compatible test double and against the deployed backend; the same agent loop ran end-to-end on real Groq models in the eval below |
 | Eval harness + real run | **Real Groq run complete: all 40/40 intents end-to-end — 19 pass, 21 partial, 0 fail, 0 errors, 0 constraint violations** (see [Results](#results) and [`evals/RESULTS.md`](evals/RESULTS.md)). Harness self-tests (40/40 mock, 27 scorer checks, rate-limit abort + `--resume`) are kept separate |
-| Live deployment (Render/Neon + Vercel) | Not deployed yet — deploy steps below; live URLs get filled in after deployment |
+| Live deployment (Render + Vercel) | Backend live on Render (Postgres + Docker web service, `db: ok`, 120 restaurants / 3,000 dishes, 111 open) — 23/23 live matrix passed. Genie Vercel deployment pending |
 
 > **Honesty note on eval numbers:** every number in [Results](#results) and [`evals/RESULTS.md`](evals/RESULTS.md) comes from real Groq API calls recorded in the raw reports under [`evals/results/`](evals/results); non-passing intents are kept as-is, and 21 of 40 are partials. Mock/self-test numbers appear only in [Evals → Harness validation](#harness-validation-no-llm) and are **not** model results. The run used three free-tier models because Groq's free tier gives each model a small independent daily quota; the model is shown for every intent.
 
-**Live URLs** (to be filled after deployment):
+**Live URLs:**
 
 | Piece | URL |
 | --- | --- |
-| Backend (REST + `/mcp`) | `<pending — Render URL>` |
+| Backend (REST + `/mcp`) | https://twiggy-backend-thgf.onrender.com |
+| Health check | https://twiggy-backend-thgf.onrender.com/health |
 | Genie UI | `<pending — Vercel URL>` |
-| Public repo | `<pending — GitHub URL>` |
+| Public repo | https://github.com/yuvraajnarula/accio-round-2 |
 
 ---
 
@@ -603,11 +604,11 @@ The same mock also supports SSE streaming (`stream: true`), which was used to ve
 
 ---
 
-## Handoff checklist (what needs your accounts)
+## Handoff checklist
 
-1. Create the public GitHub repo and push `main` (backend commit, then Genie + evals + docs, plus the real-eval/profile-injection commit).
-2. Deploy the backend with `render.yaml` (or Neon + Render/Fly) and copy the URL.
-3. Deploy Genie on Vercel with root directory `genie`, `TWIGGY_API_URL` = backend URL, `GROQ_API_KEY` = your key.
-4. Run the live guardrail matrix against the deployed backend (`TWIGGY_LIVE_URL=... pytest backend/live_tests/test_live_matrix.py -q` — or `live_tests\test_live_matrix.py` from `backend/`).
-5. Spot-check the real evals against the deployed URL if desired (`EVAL_API_URL=https://<backend> GROQ_API_KEY=... python evals/run.py --ids 8 --markdown evals/out/deployed_check.md`); the full 40-intent real run is already recorded in `evals/RESULTS.md`. Fill the live URLs in the table above and `README.md`.
-6. Quick browser pass on `/login` → Quick profile → order flows (normal, >₹2,000, allergy refusal).
+1. ✅ Public GitHub repo created and `main` pushed (backend, Genie, evals, docs, real-eval results).
+2. ✅ Backend deployed on Render from `render.yaml` (Singapore Docker web service + same-region Postgres; `/health` reports `db: ok`, 120 restaurants / 3,000 dishes / 111 open).
+3. ⏳ Deploy Genie on Vercel with root directory `genie`, `TWIGGY_API_URL` = `https://twiggy-backend-thgf.onrender.com`, `GROQ_API_KEY` = your key.
+4. ✅ Live guardrail matrix run against the deployed backend: **23/23 passed** (`TWIGGY_LIVE_URL=https://twiggy-backend-thgf.onrender.com pytest backend/live_tests/test_live_matrix.py -q`, 27 Dec 2026).
+5. Optional: spot-check evals against the deployed URL (`EVAL_API_URL=https://twiggy-backend-thgf.onrender.com GROQ_API_KEY=... python evals/run.py --ids 8 --markdown evals/out/deployed_check.md`); the full 40-intent real run is already recorded in `evals/RESULTS.md`.
+6. ⏳ Browser pass on the Vercel `/login` → Quick profile → order flows (normal, >₹2,000, allergy refusal) and fill in the Genie live URL above.
