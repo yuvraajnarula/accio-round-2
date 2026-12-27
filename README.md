@@ -231,6 +231,8 @@ git push -u origin main
 3. Copy the service URL, e.g. `https://twiggy-backend-xxxx.onrender.com`.
 4. Confirm: `curl https://twiggy-backend-xxxx.onrender.com/health`.
 
+> **Do not pick "Static Site"** — it asks for a Build Command and Publish Directory, which only apply to static frontends. The backend must be a **Docker Web Service** (via the Blueprint above, or **New → Web Service** → Runtime **Docker** → Dockerfile Path `backend/Dockerfile`, Docker Context `backend`, no root directory, no build command, health check path `/health`, env `DATABASE_URL` + `JWT_SECRET` + `AUTO_SEED=true`).
+
 > Render's free plan sleeps after ~15 minutes of inactivity; the first request afterwards can take 30–60 s to wake. The `/health` check and `/mcp` both work after wake-up.
 
 **Using Neon for Postgres instead:** create a Neon project and copy the connection string (`postgresql://user:pass@ep-xxx.region.aws.neon.tech/twiggy?sslmode=require`). Either remove the `databases:` block from `render.yaml` and set `DATABASE_URL` on the web service after applying, or create the Render web service manually with the same Docker settings and set `DATABASE_URL`, `JWT_SECRET`, `AUTO_SEED=true`. No code changes are needed — `db.py` normalises URL schemes for psycopg 3.
