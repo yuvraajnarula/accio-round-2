@@ -10,8 +10,10 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
+    # Render's Docker build context is the service's root directory (repo root by default).
+    # Point it at backend/ so the Dockerfile's COPY requirements.txt / app / data resolve.
+    rootDir: backend
+    dockerfilePath: Dockerfile
     healthCheckPath: /health
     autoDeploy: true
     envVars:
