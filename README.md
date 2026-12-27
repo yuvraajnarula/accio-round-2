@@ -19,7 +19,7 @@ Deep dive on design decisions and internals: [`ARCHITECTURE.md`](ARCHITECTURE.md
 | Backend: REST API, `/api/eval/token`, `/mcp` (10 tools), guardrails, order simulator | Complete — **132** unit/integration tests pass; **23/23** live guardrail-matrix tests pass against the deployed Render backend (`https://twiggy-backend-thgf.onrender.com`) |
 | Genie UI + `/api/chat` agent loop | Complete — production build passes; MCP wiring, saved-profile injection and the full chat/confirm loop verified locally against a deterministic OpenAI-compatible test double and against the deployed backend; the same agent loop ran end-to-end on real Groq models in the eval below |
 | Eval harness + real run | **Real Groq run complete: all 40/40 intents end-to-end — 19 pass, 21 partial, 0 fail, 0 errors, 0 constraint violations** (see [Results](#results) and [`evals/RESULTS.md`](evals/RESULTS.md)). Harness self-tests (40/40 mock, 27 scorer checks, rate-limit abort + `--resume`) are kept separate |
-| Live deployment (Render + Vercel) | Backend live on Render (Postgres + Docker web service, `db: ok`, 120 restaurants / 3,000 dishes, 111 open) — 23/23 live matrix passed. Genie Vercel deployment pending |
+| Live deployment (Render + Vercel) | Both live: backend on Render (Postgres + Docker web service, `db: ok`, 120 restaurants / 3,000 dishes, 111 open) — **23/23** live guardrail-matrix tests passed; Genie on Vercel — **26/26** live flow checks passed (normal order → preview → confirm → placed, >₹2,000 extra confirmation, shellfish allergy refusal, `/login` + `/api/session` + `/api/cart`) |
 
 > **Honesty note on eval numbers:** every number in [Results](#results) and [`evals/RESULTS.md`](evals/RESULTS.md) comes from real Groq API calls recorded in the raw reports under [`evals/results/`](evals/results); non-passing intents are kept as-is, and 21 of 40 are partials. Mock/self-test numbers appear only in [Evals → Harness validation](#harness-validation-no-llm) and are **not** model results. The run used three free-tier models because Groq's free tier gives each model a small independent daily quota; the model is shown for every intent.
 
@@ -29,7 +29,7 @@ Deep dive on design decisions and internals: [`ARCHITECTURE.md`](ARCHITECTURE.md
 | --- | --- |
 | Backend (REST + `/mcp`) | https://twiggy-backend-thgf.onrender.com |
 | Health check | https://twiggy-backend-thgf.onrender.com/health |
-| Genie UI | `<pending — Vercel URL>` |
+| Genie UI | https://genie-eight-pi.vercel.app/login |
 | Public repo | https://github.com/yuvraajnarula/accio-round-2 |
 
 ---
@@ -608,7 +608,7 @@ The same mock also supports SSE streaming (`stream: true`), which was used to ve
 
 1. ✅ Public GitHub repo created and `main` pushed (backend, Genie, evals, docs, real-eval results).
 2. ✅ Backend deployed on Render from `render.yaml` (Singapore Docker web service + same-region Postgres; `/health` reports `db: ok`, 120 restaurants / 3,000 dishes / 111 open).
-3. ⏳ Deploy Genie on Vercel with root directory `genie`, `TWIGGY_API_URL` = `https://twiggy-backend-thgf.onrender.com`, `GROQ_API_KEY` = your key.
+3. ✅ Genie deployed on Vercel (`https://genie-eight-pi.vercel.app/login`, root directory `genie`, `TWIGGY_API_URL` = `https://twiggy-backend-thgf.onrender.com`, `GROQ_API_KEY` set).
 4. ✅ Live guardrail matrix run against the deployed backend: **23/23 passed** (`TWIGGY_LIVE_URL=https://twiggy-backend-thgf.onrender.com pytest backend/live_tests/test_live_matrix.py -q`, 27 Dec 2026).
 5. Optional: spot-check evals against the deployed URL (`EVAL_API_URL=https://twiggy-backend-thgf.onrender.com GROQ_API_KEY=... python evals/run.py --ids 8 --markdown evals/out/deployed_check.md`); the full 40-intent real run is already recorded in `evals/RESULTS.md`.
-6. ⏳ Browser pass on the Vercel `/login` → Quick profile → order flows (normal, >₹2,000, allergy refusal) and fill in the Genie live URL above.
+6. ✅ Live Genie flow smoke against Vercel: **26/26 checks passed** — normal order → preview → confirm → `place_order` (`TWG-…`, status `PLACED`, cart emptied), >₹2,000 preview flagged extra confirmation and placed with `confirm_high_value=true`, shellfish-allergy request refused with no cart changes, `/login` 200 and `/api/session` + `/api/cart` working. A human visual pass in a desktop/mobile browser is still worth doing.
